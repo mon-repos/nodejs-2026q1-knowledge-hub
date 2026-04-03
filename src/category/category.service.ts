@@ -52,6 +52,6 @@ export class CategoryService {
     if (index === -1) throw new NotFoundException('Category not found');
 
     this.storageService.categories.splice(index, 1);
-    // TODO - nulify related articles
+    // TODO: nulify related articles
   }
 }
