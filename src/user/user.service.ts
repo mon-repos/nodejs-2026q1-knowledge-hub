@@ -10,10 +10,16 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
 import { UserRole } from 'src/common/user-role.enum';
+import { ArticleService } from 'src/article/article.service';
+import { CommentService } from 'src/comment/comment.service';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly storageService: StorageService) {}
+  constructor(
+    private readonly storageService: StorageService,
+    private readonly articleService: ArticleService,
+    private readonly commentService: CommentService,
+  ) {}
 
   public toPublicUser(user: UserEntity): PublicUser {
     return {
@@ -63,7 +69,7 @@ export class UserService {
       throw new ForbiddenException('Wrong password'); //to change here if store hashed password
 
     user.password = dto.newPassword;
-    user.updatedAt = Date.now();
+    user.updatedAt = Date.now() + 1;
 
     return this.toPublicUser(user);
   }
@@ -74,6 +80,7 @@ export class UserService {
     if (index === -1) throw new NotFoundException('User not found');
 
     this.storageService.users.splice(index, 1);
-    // TODO: nulify Articles' AuthorId & Comments
+    this.articleService.nullifyAuthorId(id);
+    this.commentService.deleteByAuthorId(id);
   }
 }

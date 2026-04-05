@@ -8,10 +8,14 @@ import { CategoryEntity } from './entity/category.entity';
 import { randomUUID } from 'node:crypto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ArticleService } from 'src/article/article.service';
 
 @Injectable()
 export class CategoryService {
-  constructor(private readonly storageService: StorageService) {}
+  constructor(
+    private readonly storageService: StorageService,
+    private readonly articleService: ArticleService,
+  ) {}
 
   findAll(): CategoryEntity[] {
     return this.storageService.categories;
@@ -63,5 +67,6 @@ export class CategoryService {
 
     this.storageService.categories.splice(index, 1);
     // TODO: nulify related articles
+    this.articleService.nullifyCategoryId(id);
   }
 }

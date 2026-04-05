@@ -12,10 +12,14 @@ import { CreateArticleDto } from './dto/create-article.dto';
 import { ArticleStatus } from 'src/common/article-status.enum';
 import { ArticleQueryDto } from './dto/article-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
+import { CommentService } from 'src/comment/comment.service';
 
 @Injectable()
 export class ArticleService {
-  constructor(private readonly storageService: StorageService) {}
+  constructor(
+    private readonly storageService: StorageService,
+    private readonly commentService: CommentService,
+  ) {}
 
   findAll(dto: ArticleQueryDto): ArticleEntity[] {
     let articles = this.storageService.articles.slice();
@@ -119,6 +123,18 @@ export class ArticleService {
     if (index === -1) throw new NotFoundException('Article not found');
 
     this.storageService.articles.splice(index, 1);
-    // TODO: delete related comments
+    this.commentService.deleteByArticleId(id);
+  }
+
+  nullifyAuthorId(authorId: string) {
+    this.storageService.articles.forEach((article) => {
+      if (article.authorId === authorId) article.authorId = null;
+    });
+  }
+
+  nullifyCategoryId(categoryId: string) {
+    this.storageService.articles.forEach((article) => {
+      if (article.categoryId === categoryId) article.categoryId = null;
+    });
   }
 }

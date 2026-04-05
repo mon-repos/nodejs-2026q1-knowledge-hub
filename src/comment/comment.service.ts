@@ -76,4 +76,20 @@ export class CommentService {
 
     this.storageService.comments.splice(index, 1);
   }
+
+  deleteByArticleId(id: string): void {
+    this.storageService.comments.splice(
+      0,
+      this.storageService.comments.length,
+      ...this.storageService.comments.filter((item) => item.articleId !== id),
+    );
+  }
+
+  deleteByAuthorId(id: string): void {
+    this.storageService.comments.splice(
+      0,
+      this.storageService.comments.length,
+      ...this.storageService.comments.filter((item) => item.authorId !== id),
+    );
+  }
 }

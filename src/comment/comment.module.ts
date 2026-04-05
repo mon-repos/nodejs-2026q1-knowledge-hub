@@ -7,5 +7,6 @@ import { StorageModule } from 'src/common/storage/storage.module';
   controllers: [CommentController],
   providers: [CommentService],
   imports: [StorageModule],
+  exports: [CommentService],
 })
 export class CommentModule {}
