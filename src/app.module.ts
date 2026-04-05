@@ -5,9 +5,11 @@ import { AppService } from './app.service';
 import { StorageModule } from './common/storage/storage.module';
 import { CategoryModule } from './category/category.module';
 import { UserModule } from './user/user.module';
+import { ArticleModule } from './article/article.module';
+import { CommentModule } from './comment/comment.module';
 
 @Module({
-  imports: [StorageModule, CategoryModule, UserModule],
+  imports: [StorageModule, CategoryModule, UserModule, ArticleModule, CommentModule],
   controllers: [AppController],
   providers: [AppService],
 })

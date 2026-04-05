@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { StorageService } from 'src/common/storage/storage.service';
 import { CategoryEntity } from './entity/category.entity';
 import { randomUUID } from 'node:crypto';
 import { CreateCategoryDto } from './dto/create-category.dto';
+import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Injectable()
 export class CategoryService {
@@ -30,16 +35,21 @@ export class CategoryService {
     return category;
   }
 
-  update(id: string, dto: CreateCategoryDto): CategoryEntity {
-    const index = this.storageService.categories.findIndex(
+  update(id: string, dto: UpdateCategoryDto): CategoryEntity {
+    const category = this.storageService.categories.find(
       (category) => category.id === id,
     );
 
-    if (index === -1) throw new NotFoundException('Category not found');
+    if (!category) throw new NotFoundException('Category not found');
 
-    const category = { id, ...dto };
+    const hasAnyField = 'name' in dto || 'description' in dto;
 
-    this.storageService.categories[index] = category;
+    if (!hasAnyField) {
+      throw new BadRequestException('At least one field must be provided');
+    }
+
+    if ('name' in dto) category.name = dto.name;
+    if ('description' in dto) category.description = dto.description;
 
     return category;
   }

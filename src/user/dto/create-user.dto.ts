@@ -1,5 +1,5 @@
 import { UserRole } from 'src/common/user-role.enum';
-import { IsString, IsEnum } from 'class-validator';
+import { IsString, IsEnum, IsOptional } from 'class-validator';
 
 export class CreateUserDto {
   @IsString()
@@ -8,6 +8,7 @@ export class CreateUserDto {
   @IsString()
   password: string;
 
+  @IsOptional()
   @IsEnum(UserRole)
   role?: UserRole;
 }

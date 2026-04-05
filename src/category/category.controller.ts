@@ -13,6 +13,7 @@ import {
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CategoryEntity } from './entity/category.entity';
+import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Controller('category')
 export class CategoryController {
@@ -38,7 +39,7 @@ export class CategoryController {
   @Put(':categoryId')
   update(
     @Param('categoryId', ParseUUIDPipe) categoryId: string,
-    @Body() dto: CreateCategoryDto,
+    @Body() dto: UpdateCategoryDto,
   ): CategoryEntity {
     return this.categoryService.update(categoryId, dto);
   }

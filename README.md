@@ -82,3 +82,15 @@ npm run format
 Press <kbd>F5</kbd> to debug.
 
 For more information, visit: https://code.visualstudio.com/docs/editor/debugging
+
+## Assumptions
+
+### Article
+
+- articleStatus is optional at creation and update, DRAFT by default
+- article's categoryId can be nullified by request, not only by category delete
+- just title and content are mandatory at article creation and update
+
+### User
+
+- there is no route for updating user's role
