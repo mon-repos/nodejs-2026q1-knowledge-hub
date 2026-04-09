@@ -93,3 +93,41 @@ For more information, visit: https://code.visualstudio.com/docs/editor/debugging
 ### User
 
 - there is no route for updating user's role
+
+## Docker
+
+To run containers:
+
+```
+docker compose up
+```
+
+To ensure user is not root:
+
+```
+docker compose exec app id
+```
+
+To stop containers:
+
+```
+docker compose down
+```
+
+To run with Adminer:
+
+```
+docker compose --profile debug up
+```
+
+Open Adminer URL:
+http://localhost:8080
+
+To stop with Adminer:
+
+```
+docker compose --profile debug down
+```
+
+Image URL at DockerHub:
+https://hub.docker.com/r/monreposdocker/knowledge-hub
