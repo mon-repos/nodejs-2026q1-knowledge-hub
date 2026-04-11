@@ -1,0 +1,76 @@
+
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../prisma/ERD.svg"
+}
+
+datasource db {
+  provider = "postgresql"            
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique
+  description String
+
+  //articles    Article[]
+}
+
+// model User {
+//   id               String    @id @default(uuid()) @db.Uuid
+//   login            String    @unique
+//   password         String
+//   role             UserRole  @default(VIEWER)
+//   createdAt        DateTime  @default(now())
+//   updatedAt        DateTime  @updatedAt
+
+//   authoredArticles Article[] @relation("ArticleAuthor")
+//   comments         Comment[] @relation("CommentAuthor")
+// }
+
+// model Article {
+//   id         String        @id @default(uuid()) @db.Uuid
+//   title      String
+//   content    String
+//   status     ArticleStatus @default(DRAFT)
+//   authorId   String?       @db.Uuid
+//   categoryId String?       @db.Uuid
+//   tags       String[]      @default([])
+//   createdAt  DateTime      @default(now())
+//   updatedAt  DateTime      @updatedAt
+
+//   author     User?         @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+//   category   Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+//   comments   Comment[]
+// }
+
+
+
+// model Comment {
+//   id        String   @id @default(uuid()) @db.Uuid
+//   content   String
+//   articleId String   @db.Uuid
+//   authorId  String?  @db.Uuid
+//   createdAt DateTime @default(now())
+
+//   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+//   author    User?    @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+// }
