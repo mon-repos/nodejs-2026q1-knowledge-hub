@@ -22,3 +22,23 @@ export * from './enums';
  * 
  */
 export type Category = Prisma.CategoryModel
+/**
+ * Model User
+ * 
+ */
+export type User = Prisma.UserModel
+/**
+ * Model Article
+ * 
+ */
+export type Article = Prisma.ArticleModel
+/**
+ * Model Comment
+ * 
+ */
+export type Comment = Prisma.CommentModel
+/**
+ * Model Tag
+ * 
+ */
+export type Tag = Prisma.TagModel

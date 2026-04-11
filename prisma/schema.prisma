@@ -31,46 +31,59 @@ model Category {
   name        String    @unique
   description String
 
-  //articles    Article[]
+  articles    Article[]
 }
 
-// model User {
-//   id               String    @id @default(uuid()) @db.Uuid
-//   login            String    @unique
-//   password         String
-//   role             UserRole  @default(VIEWER)
-//   createdAt        DateTime  @default(now())
-//   updatedAt        DateTime  @updatedAt
+model User {
+    id String @id @default(uuid()) @db.Uuid
+    login String @unique
+    password String
+    role UserRole @default(VIEWER)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    articles Article[]
+    comments Comment[]
 
-//   authoredArticles Article[] @relation("ArticleAuthor")
-//   comments         Comment[] @relation("CommentAuthor")
-// }
+}
 
-// model Article {
-//   id         String        @id @default(uuid()) @db.Uuid
-//   title      String
-//   content    String
-//   status     ArticleStatus @default(DRAFT)
-//   authorId   String?       @db.Uuid
-//   categoryId String?       @db.Uuid
-//   tags       String[]      @default([])
-//   createdAt  DateTime      @default(now())
-//   updatedAt  DateTime      @updatedAt
+model Article {
+     id String @id @default(uuid()) @db.Uuid
+     title String
+     content String
+     status ArticleStatus @default(DRAFT)
+     createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-//   author     User?         @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-//   category   Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-//   comments   Comment[]
-// }
+    author User? @relation(fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+    authorId String? @db.Uuid
+
+    category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+    categoryId String? @db.Uuid
+
+    comments Comment[]
+
+    tags Tag[] 
+}
+
+model Comment {
+    id String @id @default(uuid()) @db.Uuid
+    content String
+    
+    article Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    articleId String @db.Uuid
+
+     author User @relation(fields: [authorId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    authorId String @db.Uuid
+
+    createdAt DateTime @default(now())
+
+}
+
+model Tag {
+     id String @id @default(uuid()) @db.Uuid
+     name String @unique
+     articles Article[]
+}
 
 
 
-// model Comment {
-//   id        String   @id @default(uuid()) @db.Uuid
-//   content   String
-//   articleId String   @db.Uuid
-//   authorId  String?  @db.Uuid
-//   createdAt DateTime @default(now())
-
-//   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-//   author    User?    @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-// }
