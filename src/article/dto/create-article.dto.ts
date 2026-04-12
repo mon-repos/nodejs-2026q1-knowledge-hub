@@ -1,4 +1,6 @@
-import { ArticleStatus } from 'src/common/article-status.enum';
+//import { ArticleStatus } from 'src/common/article-status.enum';
+
+import { ArticleStatus } from 'src/generated/prisma/enums';
 import { IsString, IsEnum, IsOptional, IsUUID, IsArray } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 

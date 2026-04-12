@@ -28,6 +28,11 @@ export class PrismaService
 
     super({
       adapter: new PrismaPg({ connectionString }),
+      omit: {
+        user: {
+          password: true,
+        },
+      },
     });
   }
 

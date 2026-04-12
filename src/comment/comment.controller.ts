@@ -20,23 +20,23 @@ export class CommentController {
   @Get()
   findByArticleId(
     @Query('articleId', ParseUUIDPipe) articleId: string,
-  ): CommentEntity[] {
+  ): Promise<CommentEntity[]> {
     return this.commentService.findByArticleId(articleId);
   }
 
   @Get(':id')
-  findById(@Param('id', ParseUUIDPipe) id: string): CommentEntity {
+  findById(@Param('id', ParseUUIDPipe) id: string): Promise<CommentEntity> {
     return this.commentService.findById(id);
   }
 
   @Post()
-  create(@Body() dto: CreateCommentDto): CommentEntity {
+  create(@Body() dto: CreateCommentDto): Promise<CommentEntity> {
     return this.commentService.create(dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string): void {
-    this.commentService.delete(id);
+  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.commentService.delete(id);
   }
 }

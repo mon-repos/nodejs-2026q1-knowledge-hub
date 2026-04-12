@@ -1,5 +1,6 @@
-import { ArticleStatus } from 'src/common/article-status.enum';
+//import { ArticleStatus } from 'src/common/article-status.enum';
 
+import { ArticleStatus } from 'src/generated/prisma/enums';
 export class ArticleEntity {
   id: string; // uuid v4
   title: string;

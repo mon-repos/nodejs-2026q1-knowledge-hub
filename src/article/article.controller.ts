@@ -21,17 +21,17 @@ export class ArticleController {
   constructor(private readonly articleService: ArticleService) {}
 
   @Get()
-  findAll(@Query() query: ArticleQueryDto): ArticleEntity[] {
+  findAll(@Query() query: ArticleQueryDto): Promise<ArticleEntity[]> {
     return this.articleService.findAll(query);
   }
 
   @Get(':id')
-  findById(@Param('id', ParseUUIDPipe) id: string): ArticleEntity {
+  findById(@Param('id', ParseUUIDPipe) id: string): Promise<ArticleEntity> {
     return this.articleService.findById(id);
   }
 
   @Post()
-  create(@Body() dto: CreateArticleDto): ArticleEntity {
+  create(@Body() dto: CreateArticleDto): Promise<ArticleEntity> {
     return this.articleService.create(dto);
   }
 
@@ -39,13 +39,13 @@ export class ArticleController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateArticleDto,
-  ): ArticleEntity {
+  ): Promise<ArticleEntity> {
     return this.articleService.update(id, dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string): void {
-    this.articleService.delete(id);
+  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.articleService.delete(id);
   }
 }

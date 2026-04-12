@@ -46,7 +46,9 @@ export class CategoryController {
 
   @Delete(':categoryId')
   @HttpCode(204)
-  delete(@Param('categoryId', ParseUUIDPipe) categoryId: string): void {
-    this.categoryService.delete(categoryId);
+  delete(
+    @Param('categoryId', ParseUUIDPipe) categoryId: string,
+  ): Promise<void> {
+    return this.categoryService.delete(categoryId);
   }
 }
