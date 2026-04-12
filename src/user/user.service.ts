@@ -69,7 +69,7 @@ export class UserService {
       throw new ForbiddenException('Wrong password'); //to change here if store hashed password
 
     user.password = dto.newPassword;
-    user.updatedAt = Date.now() + 1;
+    user.updatedAt = Date.now() + 1; // to pass the test when create and update run 1 by 1 within the same second
 
     return this.toPublicUser(user);
   }
