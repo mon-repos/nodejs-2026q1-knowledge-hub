@@ -1,5 +1,6 @@
-import { UserRole } from 'src/common/user-role.enum';
+//import { UserRole } from 'src/common/user-role.enum';
 
+import { UserRole } from 'src/generated/prisma/enums';
 export class UserEntity {
   id: string; // uuid v4
   login: string;

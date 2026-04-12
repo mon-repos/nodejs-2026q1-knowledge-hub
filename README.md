@@ -96,7 +96,7 @@ For more information, visit: https://code.visualstudio.com/docs/editor/debugging
 
 ## Docker
 
-To run containers:
+### To run containers
 
 ```
 docker compose up
@@ -114,7 +114,7 @@ To stop containers:
 docker compose down
 ```
 
-To run with Adminer:
+### To run with Adminer
 
 ```
 docker compose --profile debug up
@@ -129,5 +129,18 @@ To stop with Adminer:
 docker compose --profile debug down
 ```
 
-Image URL at DockerHub:
+### Image URL at DockerHub:
+
 https://hub.docker.com/r/monreposdocker/knowledge-hub
+
+## Prisma ERD
+
+To generate ERD run:
+
+```
+npx prisma generate
+```
+
+A file will be generated:
+
+prisma/ERD.svg

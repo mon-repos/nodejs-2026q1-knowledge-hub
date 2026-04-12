@@ -3,84 +3,75 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { StorageService } from 'src/common/storage/storage.service';
-import { randomUUID } from 'node:crypto';
-import { UserEntity } from './entity/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
-import { UserRole } from 'src/common/user-role.enum';
-import { ArticleService } from 'src/article/article.service';
-import { CommentService } from 'src/comment/comment.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class UserService {
-  constructor(
-    private readonly storageService: StorageService,
-    private readonly articleService: ArticleService,
-    private readonly commentService: CommentService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  public toPublicUser(user: UserEntity): PublicUser {
-    return {
-      id: user.id,
-      login: user.login,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
+  async findAll(): Promise<PublicUser[]> {
+    const users = await this.prisma.user.findMany();
+
+    return users.map((user) => ({
+      ...user,
+      createdAt: user.createdAt.getTime(),
+      updatedAt: user.updatedAt.getTime(),
+    }));
   }
 
-  findAll(): PublicUser[] {
-    return this.storageService.users.map((user) => this.toPublicUser(user));
-  }
-
-  findById(id: string): PublicUser {
-    const user = this.storageService.users.find((user) => user.id === id);
+  async findById(id: string): Promise<PublicUser> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+    });
 
     if (!user) throw new NotFoundException('User not found');
 
-    return this.toPublicUser(user);
+    return {
+      ...user,
+      createdAt: user.createdAt.getTime(),
+      updatedAt: user.updatedAt.getTime(),
+    };
   }
 
-  create(dto: CreateUserDto): PublicUser {
-    const timestamp = Date.now();
+  async create(dto: CreateUserDto): Promise<PublicUser> {
+    const user = await this.prisma.user.create({
+      data: dto,
+    });
 
-    const user = {
-      id: randomUUID(),
-      login: dto.login,
-      password: dto.password,
-      role: dto.role ?? UserRole.VIEWER,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    }; //to change here if store hashed password
-
-    this.storageService.users.push(user);
-
-    return this.toPublicUser(user);
+    return {
+      ...user,
+      createdAt: user.createdAt.getTime(),
+      updatedAt: user.updatedAt.getTime(),
+    };
   }
 
-  updatePassword(id: string, dto: UpdatePasswordDto): PublicUser {
-    const user = this.storageService.users.find((user) => user.id === id);
+  async updatePassword(
+    id: string,
+    dto: UpdatePasswordDto,
+  ): Promise<PublicUser> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { password: true },
+    });
 
     if (!user) throw new NotFoundException('User not found');
 
     if (user.password !== dto.oldPassword)
-      throw new ForbiddenException('Wrong password'); //to change here if store hashed password
+      throw new ForbiddenException('Wrong password');
 
-    user.password = dto.newPassword;
-    user.updatedAt = Date.now() + 1; // to pass the test when create and update run 1 by 1 within the same second
+    await this.prisma.user.update({
+      where: { id },
+      data: { password: dto.newPassword },
+    });
 
-    return this.toPublicUser(user);
+    return this.findById(id);
   }
 
-  delete(id: string): void {
-    const index = this.storageService.users.findIndex((user) => user.id === id);
-
-    if (index === -1) throw new NotFoundException('User not found');
-
-    this.storageService.users.splice(index, 1);
-    this.articleService.nullifyAuthorId(id);
-    this.commentService.deleteByAuthorId(id);
+  async delete(id: string): Promise<void> {
+    await this.findById(id);
+    await this.prisma.user.delete({ where: { id } });
   }
 }

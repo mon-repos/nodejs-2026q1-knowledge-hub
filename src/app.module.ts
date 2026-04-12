@@ -8,6 +8,7 @@ import { ArticleModule } from './article/article.module';
 import { CommentModule } from './comment/comment.module';
 import { ConfigModule } from '@nestjs/config';
 import { RequestLoggerMiddleware } from './common/request-logger/request-logger.middleware';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { RequestLoggerMiddleware } from './common/request-logger/request-logger.
     ArticleModule,
     CommentModule,
     ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

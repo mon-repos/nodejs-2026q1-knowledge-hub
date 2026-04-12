@@ -20,17 +20,17 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
-  findAll(): PublicUser[] {
+  findAll(): Promise<PublicUser[]> {
     return this.userService.findAll();
   }
 
   @Get(':id')
-  findById(@Param('id', ParseUUIDPipe) id: string): PublicUser {
+  findById(@Param('id', ParseUUIDPipe) id: string): Promise<PublicUser> {
     return this.userService.findById(id);
   }
 
   @Post()
-  create(@Body() dto: CreateUserDto): PublicUser {
+  create(@Body() dto: CreateUserDto): Promise<PublicUser> {
     return this.userService.create(dto);
   }
 
@@ -38,13 +38,13 @@ export class UserController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePasswordDto,
-  ): PublicUser {
+  ): Promise<PublicUser> {
     return this.userService.updatePassword(id, dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string): void {
-    this.userService.delete(id);
+  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.userService.delete(id);
   }
 }

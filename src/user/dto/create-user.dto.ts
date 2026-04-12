@@ -1,6 +1,7 @@
-import { UserRole } from 'src/common/user-role.enum';
+//import { UserRole } from 'src/common/user-role.enum';
 import { IsString, IsEnum, IsOptional } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { UserRole } from 'src/generated/prisma/enums';
 
 export class CreateUserDto {
   @ApiProperty({ type: String, example: 'John123' })
