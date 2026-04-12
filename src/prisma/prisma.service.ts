@@ -27,7 +27,12 @@ export class PrismaService
     const connectionString = `postgresql://${user}:${password}@${host}:${port}/${db}?schema=public`;
 
     super({
-      adapter: new PrismaPg({ connectionString }),
+      adapter: new PrismaPg({
+        connectionString,
+        max: 10,
+        connectionTimeoutMillis: 5_000,
+        idleTimeoutMillis: 30_000,
+      }),
       omit: {
         user: {
           password: true,
