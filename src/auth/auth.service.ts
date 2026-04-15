@@ -1,0 +1,124 @@
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtPairDto } from './dto/jwt-pair.dto/jwt-pair.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
+import { JwtPayload } from './types/jwt-payload.type';
+import * as crypto from 'crypto';
+import { JwtCheckResult } from './types/jwt-check-result.types';
+
+@Injectable()
+export class AuthService {
+  private readonly jwtSecretKey: string;
+  private readonly jwtSecretRefreshKey: string;
+  private readonly tokenExpireTime: string;
+  private readonly tokenRefreshExpireTime: string;
+
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {
+    this.jwtSecretKey = this.configService.get('JWT_SECRET_KEY');
+
+    this.jwtSecretRefreshKey = this.configService.get('JWT_SECRET_REFRESH_KEY');
+
+    this.tokenExpireTime = this.configService.get('TOKEN_EXPIRE_TIME');
+
+    this.tokenRefreshExpireTime = this.configService.get(
+      'TOKEN_REFRESH_EXPIRE_TIME',
+    );
+
+    if (
+      !this.jwtSecretKey ||
+      !this.jwtSecretRefreshKey ||
+      !this.tokenExpireTime ||
+      !this.tokenRefreshExpireTime
+    ) {
+      throw new Error('Missing required JWT variables in env');
+    }
+  }
+
+  async newJwt(login: string): Promise<JwtPairDto> {
+    //maybe take all user data as args
+    const user = await this.prisma.user.findUnique({
+      where: { login },
+      select: { id: true, role: true },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    const jtiAccess = crypto.randomUUID();
+    const jtiRefresh = crypto.randomUUID();
+
+    const accessToken = await this.jwtService.signAsync(
+      { userId: user.id, login: login, role: user.role, tokenType: 'access' },
+      {
+        secret: this.jwtSecretKey,
+        expiresIn: this.tokenExpireTime,
+        jwtid: jtiAccess,
+      },
+    );
+
+    const refreshToken = await this.jwtService.signAsync(
+      { userId: user.id, login: login, role: user.role, tokenType: 'refresh' },
+      {
+        secret: this.jwtSecretRefreshKey,
+        expiresIn: this.tokenRefreshExpireTime,
+        jwtid: jtiRefresh,
+      },
+    );
+
+    return { accessToken, refreshToken };
+  }
+
+  async checkAccessJwt(jwt: string): Promise<JwtCheckResult> {
+    try {
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
+        secret: this.jwtSecretKey,
+      });
+
+      if (payload.tokenType !== 'access')
+        throw new ForbiddenException('Invalid access token');
+
+      return {
+        isValid: true,
+        userId: payload.userId,
+        role: payload.role,
+        login: payload.login,
+      };
+    } catch (error) {
+      if ((error as Error).name === 'TokenExpiredError') {
+        throw new UnauthorizedException('Access token expired');
+      }
+      throw new ForbiddenException('Invalid access token');
+    }
+  }
+  async checkRefreshJwt(jwt: string): Promise<JwtCheckResult> {
+    try {
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
+        secret: this.jwtSecretRefreshKey,
+      });
+
+      if (payload.tokenType !== 'refresh')
+        throw new ForbiddenException('Invalid refresh token');
+
+      return {
+        isValid: true,
+        userId: payload.userId,
+        role: payload.role,
+        login: payload.login,
+      };
+    } catch (error) {
+      if ((error as Error).name === 'TokenExpiredError') {
+        throw new ForbiddenException('Refresh token expired');
+      }
+      throw new ForbiddenException('Invalid refresh token');
+    }
+  }
+}

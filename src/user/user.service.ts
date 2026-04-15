@@ -2,21 +2,36 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
 import { PrismaService } from '../prisma/prisma.service';
+import * as bcrypt from 'bcrypt';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../generated/prisma/client';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly saltRounds: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {
+    this.saltRounds = Number(
+      this.configService.get<string>('CRYPT_SALT') ?? 10,
+    );
+  }
 
   async findAll(): Promise<PublicUser[]> {
     const users = await this.prisma.user.findMany();
 
     return users.map((user) => ({
-      ...user,
+      id: user.id,
+      login: user.login,
+      role: user.role,
       createdAt: user.createdAt.getTime(),
       updatedAt: user.updatedAt.getTime(),
     }));
@@ -30,22 +45,55 @@ export class UserService {
     if (!user) throw new NotFoundException('User not found');
 
     return {
-      ...user,
+      id: user.id,
+      login: user.login,
+      role: user.role,
       createdAt: user.createdAt.getTime(),
       updatedAt: user.updatedAt.getTime(),
     };
   }
 
   async create(dto: CreateUserDto): Promise<PublicUser> {
-    const user = await this.prisma.user.create({
-      data: dto,
+    try {
+      const hashedPassword = await bcrypt.hash(dto.password, this.saltRounds);
+      const user = await this.prisma.user.create({
+        data: { ...dto, password: hashedPassword },
+      });
+
+      return {
+        id: user.id,
+        login: user.login,
+        role: user.role,
+        createdAt: user.createdAt.getTime(),
+        updatedAt: user.updatedAt.getTime(),
+      };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new UnprocessableEntityException('This login is already taken');
+      }
+
+      throw error;
+    }
+  }
+
+  async isPasswordCorrectByLogin(
+    login: string,
+    password: string,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { login },
+      select: { password: true },
     });
 
-    return {
-      ...user,
-      createdAt: user.createdAt.getTime(),
-      updatedAt: user.updatedAt.getTime(),
-    };
+    if (!user) throw new NotFoundException('User not found');
+
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordCorrect)
+      throw new ForbiddenException('Wrong login or password');
   }
 
   async updatePassword(
@@ -59,12 +107,18 @@ export class UserService {
 
     if (!user) throw new NotFoundException('User not found');
 
-    if (user.password !== dto.oldPassword)
-      throw new ForbiddenException('Wrong password');
+    const isOldPasswordCorrect = await bcrypt.compare(
+      dto.oldPassword,
+      user.password,
+    );
+
+    if (!isOldPasswordCorrect) throw new ForbiddenException('Wrong password');
+
+    const newPassword = await bcrypt.hash(dto.newPassword, this.saltRounds);
 
     await this.prisma.user.update({
       where: { id },
-      data: { password: dto.newPassword },
+      data: { password: newPassword },
     });
 
     return this.findById(id);
