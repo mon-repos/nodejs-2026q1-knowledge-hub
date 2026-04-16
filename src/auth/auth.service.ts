@@ -8,9 +8,13 @@ import { ConfigService } from '@nestjs/config';
 import { JwtPairDto } from './dto/jwt-pair.dto/jwt-pair.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
-import { JwtPayload } from './types/jwt-payload.type';
+import type { JwtPayload } from './types/jwt-payload.type';
 import * as crypto from 'crypto';
-import { JwtCheckResult } from './types/jwt-check-result.types';
+import type { JwtCheckResult } from './types/jwt-check-result.type';
+import { LoginPasswordDto } from './dto/login-password.dto/login-password.dto';
+import type { SignupMessage } from './types/signup-message.type';
+import { UserService } from 'src/user/user.service';
+import type { JwtPair } from './types/jwt-pair.type';
 
 @Injectable()
 export class AuthService {
@@ -18,11 +22,13 @@ export class AuthService {
   private readonly jwtSecretRefreshKey: string;
   private readonly tokenExpireTime: string;
   private readonly tokenRefreshExpireTime: string;
+  signupMessage: SignupMessage = { message: 'User created successfully' };
 
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly userService: UserService,
   ) {
     this.jwtSecretKey = this.configService.get('JWT_SECRET_KEY');
 
@@ -120,5 +126,20 @@ export class AuthService {
       }
       throw new ForbiddenException('Invalid refresh token');
     }
+  }
+
+  async signup(dto: LoginPasswordDto): Promise<SignupMessage> {
+    await this.userService.create(dto);
+    return this.signupMessage;
+  }
+
+  async login(dto: LoginPasswordDto): Promise<JwtPair> {
+    await this.userService.isPasswordCorrectByLogin(dto);
+    return this.newJwt(dto.login);
+  }
+
+  async refresh(refreshToken: string): Promise<JwtPair> {
+    const payload = await this.checkRefreshJwt(refreshToken);
+    return this.newJwt(payload.login);
   }
 }

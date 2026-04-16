@@ -4,7 +4,7 @@ export type JwtPayload = {
   login: string;
   role: UserRole;
   userId: string;
-  eat: number;
+  exp: number;
   iat: number;
   jti: string;
   tokenType: 'access' | 'refresh';

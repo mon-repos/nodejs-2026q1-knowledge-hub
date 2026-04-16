@@ -2,7 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-  UnprocessableEntityException,
+  BadRequestException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
+import { LoginPasswordDto } from 'src/auth/dto/login-password.dto/login-password.dto';
 
 @Injectable()
 export class UserService {
@@ -72,23 +73,23 @@ export class UserService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new UnprocessableEntityException('This login is already taken');
+        throw new BadRequestException('This login is already taken');
       }
 
       throw error;
     }
   }
 
-  async isPasswordCorrectByLogin(
-    login: string,
-    password: string,
-  ): Promise<void> {
+  async isPasswordCorrectByLogin({
+    login,
+    password,
+  }: LoginPasswordDto): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { login },
       select: { password: true },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new ForbiddenException('Wrong login or password');
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
 
