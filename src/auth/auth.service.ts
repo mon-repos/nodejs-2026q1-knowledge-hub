@@ -22,6 +22,7 @@ export class AuthService {
   private readonly jwtSecretRefreshKey: string;
   private readonly tokenExpireTime: string;
   private readonly tokenRefreshExpireTime: string;
+  private readonly isAuthTestMode: boolean;
 
   constructor(
     private readonly configService: ConfigService,
@@ -38,6 +39,9 @@ export class AuthService {
     this.tokenRefreshExpireTime = this.configService.get(
       'TOKEN_REFRESH_EXPIRE_TIME',
     );
+
+    this.isAuthTestMode =
+      this.configService.get<string>('TEST_AUTH_MODE') === 'yes';
 
     if (
       !this.jwtSecretKey ||
@@ -127,7 +131,10 @@ export class AuthService {
 
   async signup(dto: LoginPasswordDto): Promise<PublicUser> {
     // a workaround to let pre-installed tests work with the app in a container
-    const role = dto.login === 'TEST_AUTH_LOGIN' ? 'admin' : 'viewer';
+    const role =
+      dto.login === 'TEST_AUTH_LOGIN' && this.isAuthTestMode
+        ? 'admin'
+        : 'viewer';
 
     const newUser: CreateUserDto = {
       ...dto,
