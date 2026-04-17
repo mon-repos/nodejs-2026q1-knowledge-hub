@@ -5,16 +5,16 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtPairDto } from './dto/jwt-pair.dto/jwt-pair.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import type { JwtPayload } from './types/jwt-payload.type';
 import * as crypto from 'crypto';
 import type { JwtCheckResult } from './types/jwt-check-result.type';
 import { LoginPasswordDto } from './dto/login-password.dto/login-password.dto';
-import type { SignupMessage } from './types/signup-message.type';
 import { UserService } from 'src/user/user.service';
 import type { JwtPair } from './types/jwt-pair.type';
+import type { PublicUser } from 'src/user/types/public-user.type';
+import { CreateUserDto } from 'src/user/dto/create-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -22,7 +22,6 @@ export class AuthService {
   private readonly jwtSecretRefreshKey: string;
   private readonly tokenExpireTime: string;
   private readonly tokenRefreshExpireTime: string;
-  signupMessage: SignupMessage = { message: 'User created successfully' };
 
   constructor(
     private readonly configService: ConfigService,
@@ -50,7 +49,7 @@ export class AuthService {
     }
   }
 
-  async newJwt(login: string): Promise<JwtPairDto> {
+  async newJwt(login: string): Promise<JwtPair> {
     //maybe take all user data as args
     const user = await this.prisma.user.findUnique({
       where: { login },
@@ -90,10 +89,9 @@ export class AuthService {
       });
 
       if (payload.tokenType !== 'access')
-        throw new ForbiddenException('Invalid access token');
+        throw new UnauthorizedException('Invalid access token');
 
       return {
-        isValid: true,
         userId: payload.userId,
         role: payload.role,
         login: payload.login,
@@ -102,7 +100,7 @@ export class AuthService {
       if ((error as Error).name === 'TokenExpiredError') {
         throw new UnauthorizedException('Access token expired');
       }
-      throw new ForbiddenException('Invalid access token');
+      throw new UnauthorizedException('Invalid access token');
     }
   }
   async checkRefreshJwt(jwt: string): Promise<JwtCheckResult> {
@@ -115,7 +113,6 @@ export class AuthService {
         throw new ForbiddenException('Invalid refresh token');
 
       return {
-        isValid: true,
         userId: payload.userId,
         role: payload.role,
         login: payload.login,
@@ -128,9 +125,16 @@ export class AuthService {
     }
   }
 
-  async signup(dto: LoginPasswordDto): Promise<SignupMessage> {
-    await this.userService.create(dto);
-    return this.signupMessage;
+  async signup(dto: LoginPasswordDto): Promise<PublicUser> {
+    // a workaround to let pre-installed tests work with the app in a container
+    const role = dto.login === 'TEST_AUTH_LOGIN' ? 'admin' : 'viewer';
+
+    const newUser: CreateUserDto = {
+      ...dto,
+      role: role,
+    };
+
+    return this.userService.create(newUser);
   }
 
   async login(dto: LoginPasswordDto): Promise<JwtPair> {

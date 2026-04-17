@@ -2,13 +2,14 @@ import {
   Injectable,
   UnprocessableEntityException,
   NotFoundException,
-  //BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { StorageService } from 'src/common/storage/storage.service';
 import { CommentEntity } from './entity/comment.entity';
 
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
 
 @Injectable()
 export class CommentService {
@@ -41,6 +42,7 @@ export class CommentService {
     }));
   }
 
+  //update if user can create only with authorId=userId
   async create(dto: CreateCommentDto): Promise<CommentEntity> {
     if (dto.authorId) {
       const author = await this.prisma.user.findUnique({
@@ -73,16 +75,15 @@ export class CommentService {
     };
   }
 
-  async delete(id: string): Promise<void> {
-    await this.findById(id);
+  async delete(id: string, user: JwtCheckResult): Promise<void> {
+    const comment = await this.findById(id);
+
+    if (
+      user.role !== 'admin' &&
+      !(user.role === 'editor' && comment.authorId === user.userId)
+    )
+      throw new ForbiddenException('Not enough rights');
+
     await this.prisma.comment.delete({ where: { id } });
   }
-  /*
-  async deleteByArticleId(id: string): Promise<void> {
-    await this.prisma.comment.deleteMany({ where: { articleId: id } });
-  }
-
-  async deleteByAuthorId(id: string): Promise<void> {
-    await this.prisma.comment.deleteMany({ where: { authorId: id } });
-  }*/
 }

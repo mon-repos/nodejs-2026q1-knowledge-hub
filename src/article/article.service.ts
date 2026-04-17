@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   UnprocessableEntityException,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { StorageService } from 'src/common/storage/storage.service';
@@ -12,6 +13,7 @@ import { ArticleQueryDto } from './dto/article-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { CommentService } from 'src/comment/comment.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
 
 @Injectable()
 export class ArticleService {
@@ -75,6 +77,7 @@ export class ArticleService {
     };
   }
 
+  //update if user can create only with authorId=userId
   async create(dto: CreateArticleDto): Promise<ArticleEntity> {
     if (dto.authorId) {
       const author = await this.prisma.user.findUnique({
@@ -127,7 +130,19 @@ export class ArticleService {
     };
   }
 
-  async update(id: string, dto: UpdateArticleDto): Promise<ArticleEntity> {
+  async update(
+    id: string,
+    dto: UpdateArticleDto,
+    user: JwtCheckResult,
+  ): Promise<ArticleEntity> {
+    const oldArticle = await this.findById(id);
+
+    if (
+      user.role !== 'admin' &&
+      !(user.role === 'editor' && oldArticle.authorId === user.userId)
+    )
+      throw new ForbiddenException('Not enough rights');
+
     const hasAnyField =
       'title' in dto ||
       'content' in dto ||
@@ -141,6 +156,9 @@ export class ArticleService {
     }
 
     if (dto.authorId) {
+      if (user.role !== 'admin')
+        throw new ForbiddenException('Not enough rights');
+
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },
         select: { id: true },
@@ -161,8 +179,6 @@ export class ArticleService {
         throw new UnprocessableEntityException('Category not found');
       }
     }
-
-    await this.findById(id);
 
     const { tags, ...articleData } = dto;
 
@@ -199,8 +215,15 @@ export class ArticleService {
     };
   }
 
-  async delete(id: string): Promise<void> {
-    await this.findById(id);
+  async delete(id: string, user: JwtCheckResult): Promise<void> {
+    const article = await this.findById(id);
+
+    if (
+      user.role !== 'admin' &&
+      !(user.role === 'editor' && article.authorId === user.userId)
+    )
+      throw new ForbiddenException('Not enough rights');
+
     await this.prisma.article.delete({ where: { id } });
   }
 }

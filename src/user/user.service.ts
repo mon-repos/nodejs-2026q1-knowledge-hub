@@ -10,8 +10,9 @@ import { PublicUser } from './types/public-user.type';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, UserRole } from '../generated/prisma/client';
 import { LoginPasswordDto } from 'src/auth/dto/login-password.dto/login-password.dto';
+import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
 
 @Injectable()
 export class UserService {
@@ -97,10 +98,36 @@ export class UserService {
       throw new ForbiddenException('Wrong login or password');
   }
 
-  async updatePassword(
+  async update(
     id: string,
     dto: UpdatePasswordDto,
+    sender: JwtCheckResult,
   ): Promise<PublicUser> {
+    // 1. check dto.role && sender.role!==admin - throw 403
+    if (dto.role && sender.role !== 'admin')
+      throw new ForbiddenException('Not enough rights');
+
+    // 2. check (dto.oldPassword || dto.newPassword) && dto.userId !== sender.userId && sender.role!==admin - throw 403
+    if (
+      (dto.oldPassword || dto.newPassword) &&
+      id !== sender.userId &&
+      sender.role !== 'admin'
+    )
+      throw new ForbiddenException('Not enough rights');
+
+    // 3. check (dto.oldPassword && !dto.newPassword) || opposite throw 400
+    if (
+      (dto.oldPassword && !dto.newPassword) ||
+      (!dto.oldPassword && dto.newPassword)
+    )
+      throw new BadRequestException('Not enough data');
+
+    // 4. check !dto.oldPassword && !dto.role )  throw 400
+    if (!dto.newPassword && !dto.role)
+      throw new BadRequestException('Not enough data');
+
+    // 5. check user exists
+
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: { password: true },
@@ -108,20 +135,38 @@ export class UserService {
 
     if (!user) throw new NotFoundException('User not found');
 
-    const isOldPasswordCorrect = await bcrypt.compare(
-      dto.oldPassword,
-      user.password,
-    );
+    // data for update
 
-    if (!isOldPasswordCorrect) throw new ForbiddenException('Wrong password');
+    type UpdateData = {
+      role?: UserRole;
+      password?: string;
+    };
 
-    const newPassword = await bcrypt.hash(dto.newPassword, this.saltRounds);
+    const data: UpdateData = {};
+
+    // 6. if dto.role - update role
+    if (dto.role) data.role = dto.role;
+
+    // 7. if dto.password - update password
+    if (dto.oldPassword) {
+      const isOldPasswordCorrect = await bcrypt.compare(
+        dto.oldPassword,
+        user.password,
+      );
+
+      if (!isOldPasswordCorrect) throw new ForbiddenException('Wrong password');
+
+      const newPassword = await bcrypt.hash(dto.newPassword, this.saltRounds);
+
+      data.password = newPassword;
+    }
 
     await this.prisma.user.update({
       where: { id },
-      data: { password: newPassword },
+      data: data,
     });
 
+    // 8. return public user
     return this.findById(id);
   }
 

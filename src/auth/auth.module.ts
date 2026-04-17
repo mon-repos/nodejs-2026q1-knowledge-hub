@@ -9,5 +9,6 @@ import { UserModule } from 'src/user/user.module';
   imports: [JwtModule, PrismaModule, UserModule],
   providers: [AuthService],
   controllers: [AuthController],
+  exports: [AuthService],
 })
 export class AuthModule {}
