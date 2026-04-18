@@ -12,23 +12,25 @@ function getRequiredEnv(name: string): string {
   return value;
 }
 
+function buildDatabaseUrl(): string {
+  const user = encodeURIComponent(getRequiredEnv('POSTGRES_USER'));
+  const password = encodeURIComponent(getRequiredEnv('POSTGRES_PASSWORD'));
+  const host = getRequiredEnv('POSTGRES_HOST');
+  const port = getRequiredEnv('POSTGRES_PORT');
+  const db = encodeURIComponent(getRequiredEnv('POSTGRES_DB'));
+
+  return `postgresql://${user}:${password}@${host}:${port}/${db}?schema=public`;
+}
+
 @Injectable()
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
-    const user = encodeURIComponent(getRequiredEnv('POSTGRES_USER'));
-    const password = encodeURIComponent(getRequiredEnv('POSTGRES_PASSWORD'));
-    const host = getRequiredEnv('POSTGRES_HOST');
-    const port = getRequiredEnv('POSTGRES_PORT');
-    const db = encodeURIComponent(getRequiredEnv('POSTGRES_DB'));
-
-    const connectionString = `postgresql://${user}:${password}@${host}:${port}/${db}?schema=public`;
-
     super({
       adapter: new PrismaPg({
-        connectionString,
+        connectionString: buildDatabaseUrl(),
         max: 10,
         connectionTimeoutMillis: 5_000,
         idleTimeoutMillis: 30_000,
