@@ -44,7 +44,7 @@ export class CommentController {
     if (req.user.role === 'viewer')
       throw new ForbiddenException('Not enough rights');
 
-    return this.commentService.create(dto);
+    return this.commentService.create(dto, req.user);
   }
 
   @Delete(':id')

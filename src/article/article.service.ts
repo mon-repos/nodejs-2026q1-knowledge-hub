@@ -77,9 +77,19 @@ export class ArticleService {
     };
   }
 
-  //update if user can create only with authorId=userId
-  async create(dto: CreateArticleDto): Promise<ArticleEntity> {
-    if (dto.authorId) {
+  //update if non-admin creates article with authorId it should match his userId
+  async create(
+    dto: CreateArticleDto,
+    sender: JwtCheckResult,
+  ): Promise<ArticleEntity> {
+    if (sender.role !== 'admin') {
+      if ('authorId' in dto) {
+        if (sender.userId !== dto.authorId)
+          throw new ForbiddenException('Not enough rights');
+      } else dto.authorId = sender.userId;
+    }
+
+    if (dto.authorId && sender.role === 'admin') {
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },
         select: { id: true },
@@ -133,15 +143,25 @@ export class ArticleService {
   async update(
     id: string,
     dto: UpdateArticleDto,
-    user: JwtCheckResult,
+    sender: JwtCheckResult,
   ): Promise<ArticleEntity> {
     const oldArticle = await this.findById(id);
-
+    /*
     if (
       user.role !== 'admin' &&
       !(user.role === 'editor' && oldArticle.authorId === user.userId)
     )
       throw new ForbiddenException('Not enough rights');
+      */
+
+    if (sender.role !== 'admin') {
+      if (oldArticle.authorId !== sender.userId)
+        throw new ForbiddenException('Not enough rights');
+      if ('authorId' in dto) {
+        if (sender.userId !== dto.authorId)
+          throw new ForbiddenException('Not enough rights');
+      }
+    }
 
     const hasAnyField =
       'title' in dto ||
@@ -156,8 +176,8 @@ export class ArticleService {
     }
 
     if (dto.authorId) {
-      if (user.role !== 'admin')
-        throw new ForbiddenException('Not enough rights');
+      //if (user.role !== 'admin')
+      // throw new ForbiddenException('Not enough rights');
 
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },

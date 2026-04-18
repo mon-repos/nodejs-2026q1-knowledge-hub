@@ -54,7 +54,6 @@ export class AuthService {
   }
 
   async newJwt(login: string): Promise<JwtPair> {
-    //maybe take all user data as args
     const user = await this.prisma.user.findUnique({
       where: { login },
       select: { id: true, role: true },
@@ -87,46 +86,68 @@ export class AuthService {
   }
 
   async checkAccessJwt(jwt: string): Promise<JwtCheckResult> {
+    let payload: JwtPayload;
+
     try {
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
         secret: this.jwtSecretKey,
       });
-
-      if (payload.tokenType !== 'access')
-        throw new UnauthorizedException('Invalid access token');
-
-      return {
-        userId: payload.userId,
-        role: payload.role,
-        login: payload.login,
-      };
     } catch (error) {
       if ((error as Error).name === 'TokenExpiredError') {
         throw new UnauthorizedException('Access token expired');
       }
       throw new UnauthorizedException('Invalid access token');
     }
+
+    if (payload.tokenType !== 'access')
+      throw new UnauthorizedException('Invalid access token');
+
+    const sender = await this.prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: { role: true },
+    });
+
+    if (!sender) {
+      throw new UnauthorizedException('Invalid access token');
+    }
+
+    return {
+      userId: payload.userId,
+      role: sender.role,
+      login: payload.login,
+    };
   }
   async checkRefreshJwt(jwt: string): Promise<JwtCheckResult> {
+    let payload: JwtPayload;
+
     try {
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(jwt, {
         secret: this.jwtSecretRefreshKey,
       });
-
-      if (payload.tokenType !== 'refresh')
-        throw new ForbiddenException('Invalid refresh token');
-
-      return {
-        userId: payload.userId,
-        role: payload.role,
-        login: payload.login,
-      };
     } catch (error) {
       if ((error as Error).name === 'TokenExpiredError') {
         throw new ForbiddenException('Refresh token expired');
       }
       throw new ForbiddenException('Invalid refresh token');
     }
+
+    if (payload.tokenType !== 'refresh')
+      throw new ForbiddenException('Invalid refresh token');
+
+    const sender = await this.prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: { role: true },
+    });
+
+    if (!sender) {
+      throw new ForbiddenException('Invalid refresh token');
+    }
+
+    return {
+      userId: payload.userId,
+      role: sender.role,
+      login: payload.login,
+    };
   }
 
   async signup(dto: LoginPasswordDto): Promise<PublicUser> {

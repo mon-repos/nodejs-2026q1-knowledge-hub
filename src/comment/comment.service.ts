@@ -43,8 +43,11 @@ export class CommentService {
   }
 
   //update if user can create only with authorId=userId
-  async create(dto: CreateCommentDto): Promise<CommentEntity> {
-    if (dto.authorId) {
+  async create(
+    dto: CreateCommentDto,
+    sender: JwtCheckResult,
+  ): Promise<CommentEntity> {
+    if (sender.role === 'admin' && dto.authorId) {
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },
         select: { id: true },
@@ -53,6 +56,13 @@ export class CommentService {
       if (!author) {
         throw new UnprocessableEntityException('Author not found');
       }
+    }
+
+    if (sender.role !== 'admin') {
+      if ('authorId' in dto) {
+        if (sender.userId !== dto.authorId)
+          throw new ForbiddenException('Not enough rights');
+      } else dto.authorId = sender.userId;
     }
 
     if (dto.articleId) {
@@ -75,13 +85,10 @@ export class CommentService {
     };
   }
 
-  async delete(id: string, user: JwtCheckResult): Promise<void> {
+  async delete(id: string, sender: JwtCheckResult): Promise<void> {
     const comment = await this.findById(id);
 
-    if (
-      user.role !== 'admin' &&
-      !(user.role === 'editor' && comment.authorId === user.userId)
-    )
+    if (sender.role !== 'admin' && comment.authorId !== sender.userId)
       throw new ForbiddenException('Not enough rights');
 
     await this.prisma.comment.delete({ where: { id } });

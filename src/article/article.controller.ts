@@ -45,7 +45,7 @@ export class ArticleController {
     if (req.user.role === 'viewer')
       throw new ForbiddenException('Not enough rights');
 
-    return this.articleService.create(dto);
+    return this.articleService.create(dto, req.user);
   }
 
   @Put(':id')

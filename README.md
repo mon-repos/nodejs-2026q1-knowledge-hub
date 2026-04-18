@@ -87,7 +87,6 @@ For more information, visit: https://code.visualstudio.com/docs/editor/debugging
 
 - article's categoryId can be nullified by request, not only by category delete
 - if user-editor creates an article or a comment, it's authorId should match userId, such user can not update article's authorId
-- there is no route for updating user's role
 
 ## Docker
 
