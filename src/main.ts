@@ -22,6 +22,7 @@ async function bootstrap() {
     .setTitle('Knowledge Hub API')
     .setDescription('Knowledge Hub REST API')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);

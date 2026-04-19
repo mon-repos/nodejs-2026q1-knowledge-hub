@@ -1,12 +1,20 @@
-import { IsString } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsEnum, IsOptional } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { UserRole } from 'src/generated/prisma/enums';
 
 export class UpdatePasswordDto {
-  @ApiProperty({ type: String })
+  @ApiPropertyOptional({ type: String })
   @IsString()
-  oldPassword: string;
+  @IsOptional()
+  oldPassword?: string;
 
-  @ApiProperty({ type: String })
+  @ApiPropertyOptional({ type: String })
   @IsString()
-  newPassword: string;
+  @IsOptional()
+  newPassword?: string;
+
+  @ApiPropertyOptional({ enum: UserRole })
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
 }

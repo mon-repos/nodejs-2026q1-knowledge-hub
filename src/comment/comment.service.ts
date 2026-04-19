@@ -2,13 +2,14 @@ import {
   Injectable,
   UnprocessableEntityException,
   NotFoundException,
-  //BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { StorageService } from 'src/common/storage/storage.service';
 import { CommentEntity } from './entity/comment.entity';
 
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
 
 @Injectable()
 export class CommentService {
@@ -41,8 +42,12 @@ export class CommentService {
     }));
   }
 
-  async create(dto: CreateCommentDto): Promise<CommentEntity> {
-    if (dto.authorId) {
+  //update if user can create only with authorId=userId
+  async create(
+    dto: CreateCommentDto,
+    sender: JwtCheckResult,
+  ): Promise<CommentEntity> {
+    if (sender.role === 'admin' && dto.authorId) {
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },
         select: { id: true },
@@ -51,6 +56,13 @@ export class CommentService {
       if (!author) {
         throw new UnprocessableEntityException('Author not found');
       }
+    }
+
+    if (sender.role !== 'admin') {
+      if ('authorId' in dto) {
+        if (sender.userId !== dto.authorId)
+          throw new ForbiddenException('Not enough rights');
+      } else dto.authorId = sender.userId;
     }
 
     if (dto.articleId) {
@@ -73,16 +85,12 @@ export class CommentService {
     };
   }
 
-  async delete(id: string): Promise<void> {
-    await this.findById(id);
+  async delete(id: string, sender: JwtCheckResult): Promise<void> {
+    const comment = await this.findById(id);
+
+    if (sender.role !== 'admin' && comment.authorId !== sender.userId)
+      throw new ForbiddenException('Not enough rights');
+
     await this.prisma.comment.delete({ where: { id } });
   }
-  /*
-  async deleteByArticleId(id: string): Promise<void> {
-    await this.prisma.comment.deleteMany({ where: { articleId: id } });
-  }
-
-  async deleteByAuthorId(id: string): Promise<void> {
-    await this.prisma.comment.deleteMany({ where: { authorId: id } });
-  }*/
 }

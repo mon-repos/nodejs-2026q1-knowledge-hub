@@ -8,16 +8,21 @@ import {
   HttpCode,
   ParseUUIDPipe,
   Param,
+  Req,
+  ForbiddenException,
 } from '@nestjs/common';
 import { CommentService } from './comment.service';
 import { CommentEntity } from './entity/comment.entity';
 import { CreateCommentDto } from './dto/create-comment.dto';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
 
 @Controller('comment')
 export class CommentController {
   constructor(private readonly commentService: CommentService) {}
 
   @Get()
+  @ApiBearerAuth()
   findByArticleId(
     @Query('articleId', ParseUUIDPipe) articleId: string,
   ): Promise<CommentEntity[]> {
@@ -25,18 +30,33 @@ export class CommentController {
   }
 
   @Get(':id')
+  @ApiBearerAuth()
   findById(@Param('id', ParseUUIDPipe) id: string): Promise<CommentEntity> {
     return this.commentService.findById(id);
   }
 
   @Post()
-  create(@Body() dto: CreateCommentDto): Promise<CommentEntity> {
-    return this.commentService.create(dto);
+  @ApiBearerAuth()
+  create(
+    @Body() dto: CreateCommentDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<CommentEntity> {
+    if (req.user.role === 'viewer')
+      throw new ForbiddenException('Not enough rights');
+
+    return this.commentService.create(dto, req.user);
   }
 
   @Delete(':id')
+  @ApiBearerAuth()
   @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.commentService.delete(id);
+  delete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    if (req.user.role === 'viewer')
+      throw new ForbiddenException('Not enough rights');
+
+    return this.commentService.delete(id, req.user);
   }
 }

@@ -7,6 +7,9 @@ services:
       target: app
     env_file:
       - .env
+    environment:
+      POSTGRES_HOST: db
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}?schema=public
     ports:
       - '${PORT}:${PORT}'
     depends_on:
@@ -66,6 +69,9 @@ services:
       target: migrate
     env_file:
       - .env
+    environment:
+      POSTGRES_HOST: db
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}?schema=public
     depends_on:
       db:
         condition: service_healthy

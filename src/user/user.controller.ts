@@ -8,43 +8,65 @@ import {
   Put,
   Delete,
   HttpCode,
+  Req,
+  ForbiddenException,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
+import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
 
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
+  @ApiBearerAuth()
   findAll(): Promise<PublicUser[]> {
     return this.userService.findAll();
   }
 
   @Get(':id')
+  @ApiBearerAuth()
   findById(@Param('id', ParseUUIDPipe) id: string): Promise<PublicUser> {
     return this.userService.findById(id);
   }
 
   @Post()
-  create(@Body() dto: CreateUserDto): Promise<PublicUser> {
+  @ApiBearerAuth()
+  create(
+    @Body() dto: CreateUserDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<PublicUser> {
+    if (req.user.role !== 'admin')
+      throw new ForbiddenException('Not enough rights');
+
     return this.userService.create(dto);
   }
 
   @Put(':id')
+  @ApiBearerAuth()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePasswordDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<PublicUser> {
-    return this.userService.updatePassword(id, dto);
+    return this.userService.update(id, dto, req.user);
   }
 
   @Delete(':id')
+  @ApiBearerAuth()
   @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+  delete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    if (req.user.role !== 'admin')
+      throw new ForbiddenException('Not enough rights');
+
     return this.userService.delete(id);
   }
 }

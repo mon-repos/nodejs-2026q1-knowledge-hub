@@ -3,13 +3,25 @@
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
 
-const {
-  POSTGRES_USER,
-  POSTGRES_PASSWORD,
-  POSTGRES_DB,
-  POSTGRES_HOST,
-  POSTGRES_PORT,
-} = process.env;
+function getRequiredEnv(name: string): string {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is not set`);
+  }
+
+  return value;
+}
+
+function buildDatabaseUrl(): string {
+  const user = encodeURIComponent(getRequiredEnv('POSTGRES_USER'));
+  const password = encodeURIComponent(getRequiredEnv('POSTGRES_PASSWORD'));
+  const host = getRequiredEnv('POSTGRES_HOST');
+  const port = getRequiredEnv('POSTGRES_PORT');
+  const db = encodeURIComponent(getRequiredEnv('POSTGRES_DB'));
+
+  return `postgresql://${user}:${password}@${host}:${port}/${db}?schema=public`;
+}
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
@@ -17,6 +29,6 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?schema=public`,
+    url: buildDatabaseUrl(),
   },
 });

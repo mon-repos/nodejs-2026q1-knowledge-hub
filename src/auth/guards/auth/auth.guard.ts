@@ -1,0 +1,53 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { AuthService } from 'src/auth/auth.service';
+import { IS_PUBLIC_KEY } from 'src/auth/decorators/public/public.decorator';
+import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly authService: AuthService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    if (isPublic) {
+      return true;
+    }
+
+    const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+
+    const authHeader = req.headers.authorization;
+
+    if (typeof authHeader !== 'string' || !authHeader.trim()) {
+      throw new UnauthorizedException('Authorization header is required');
+    }
+
+    const parts = authHeader.trim().split(/\s+/);
+
+    if (parts.length !== 2) {
+      throw new UnauthorizedException('Invalid Authorization header format');
+    }
+
+    const [scheme, token] = parts;
+
+    if (scheme !== 'Bearer') {
+      throw new UnauthorizedException('Invalid Authorization header format');
+    }
+
+    req.user = await this.authService.checkAccessJwt(token);
+
+    return true;
+  }
+}
