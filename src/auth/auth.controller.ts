@@ -9,7 +9,6 @@ import {
 
 import { LoginPasswordDto } from './dto/login-password.dto/login-password.dto';
 import { AuthService } from './auth.service';
-//import type { SignupMessage } from './types/signup-message.type';
 import type { JwtPair } from './types/jwt-pair.type';
 import { Public } from './decorators/public/public.decorator';
 import type { PublicUser } from 'src/user/types/public-user.type';
