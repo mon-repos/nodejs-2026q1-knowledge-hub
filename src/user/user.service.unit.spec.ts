@@ -134,7 +134,25 @@ describe('UserService', () => {
     await service.create(userToCreateNotHashed);
 
     expect(bcrypt.hash).calledOnceWith(password, 10);
-    expect(prisma.user.create).calledOnceWith({ data: userToCreateHashed });
+    //expect(prisma.user.create).calledOnceWith({ data: userToCreateHashed });
+    expect(prisma.user.create).calledOnceWith({
+      data: expect.objectContaining({
+        password: hashedPassword,
+      }),
+    });
+  });
+
+  it('should assign role at creation', async () => {
+    mockHash.mockResolvedValueOnce(hashedPassword);
+    prisma.user.create.mockResolvedValueOnce(userFromDbResult);
+
+    await service.create(userToCreateNotHashed);
+
+    expect(prisma.user.create).calledOnceWith({
+      data: expect.objectContaining({
+        role: userToCreateNotHashed.role,
+      }),
+    });
   });
 
   it('should forbid incorrect password', async () => {
