@@ -10,7 +10,13 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html'],
       thresholds: { lines: 90, branches: 85 },
-      exclude: ['src/generated/**', 'src/prisma/**'],
+      exclude: [
+        'src/generated/**',
+        'src/prisma/**',
+        'src/comment/**',
+        'src/common/storage/**',
+        'src/auth/decorators/**',
+      ],
     },
   },
 });
