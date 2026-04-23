@@ -6,20 +6,20 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 
-import { StorageService } from 'src/common/storage/storage.service';
+//import { StorageService } from 'src/common/storage/storage.service';
 import { ArticleEntity } from './entity/article.entity';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { ArticleQueryDto } from './dto/article-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
-import { CommentService } from 'src/comment/comment.service';
+//import { CommentService } from 'src/comment/comment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
 
 @Injectable()
 export class ArticleService {
   constructor(
-    private readonly storageService: StorageService,
-    private readonly commentService: CommentService,
+    //private readonly storageService: StorageService,
+    //private readonly commentService: CommentService,
     private readonly prisma: PrismaService,
   ) {}
 
