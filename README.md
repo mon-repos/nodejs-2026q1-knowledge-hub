@@ -34,7 +34,25 @@ After application running open new terminal and enter:
 To run all tests without authorization
 
 ```
+npm run test:noauth
+```
+
+To run all tests with authorization
+
+```
 npm run test
+```
+
+To run only unit tests
+
+```
+npm run test:unit
+```
+
+To see coverage of unit tests
+
+```
+npm run test:coverage
 ```
 
 To run only one of all test suites
@@ -126,15 +144,3 @@ docker compose --profile debug down
 ### Image URL at DockerHub:
 
 https://hub.docker.com/r/monreposdocker/knowledge-hub
-
-## Prisma ERD
-
-To generate ERD run:
-
-```
-npx prisma generate
-```
-
-A file will be generated:
-
-prisma/ERD.svg
