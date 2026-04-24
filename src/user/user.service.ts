@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
@@ -13,6 +8,11 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, UserRole } from '../generated/prisma/client';
 import { LoginPasswordDto } from 'src/auth/dto/login-password.dto/login-password.dto';
 import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
+import {
+  NotFoundError,
+  ForbiddenError,
+  ValidationError,
+} from 'src/common/errors/app.error';
 
 @Injectable()
 export class UserService {
@@ -44,7 +44,7 @@ export class UserService {
       where: { id },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundError('User not found');
 
     return {
       id: user.id,
@@ -74,7 +74,7 @@ export class UserService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new BadRequestException('This login is already taken');
+        throw new ValidationError('This login is already taken');
       }
 
       throw error;
@@ -90,12 +90,11 @@ export class UserService {
       select: { password: true },
     });
 
-    if (!user) throw new ForbiddenException('Wrong login or password');
+    if (!user) throw new ForbiddenError('Wrong login or password');
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
 
-    if (!isPasswordCorrect)
-      throw new ForbiddenException('Wrong login or password');
+    if (!isPasswordCorrect) throw new ForbiddenError('Wrong login or password');
   }
 
   async update(
@@ -105,7 +104,7 @@ export class UserService {
   ): Promise<PublicUser> {
     // 1. check dto.role && sender.role!==admin - throw 403
     if (dto.role && sender.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     // 2. check (dto.oldPassword || dto.newPassword) && dto.userId !== sender.userId && sender.role!==admin - throw 403
     if (
@@ -113,18 +112,18 @@ export class UserService {
       id !== sender.userId &&
       sender.role !== 'admin'
     )
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     // 3. check (dto.oldPassword && !dto.newPassword) || opposite throw 400
     if (
       (dto.oldPassword && !dto.newPassword) ||
       (!dto.oldPassword && dto.newPassword)
     )
-      throw new BadRequestException('Not enough data');
+      throw new ValidationError('Not enough data');
 
     // 4. check !dto.oldPassword && !dto.role )  throw 400
     if (!dto.newPassword && !dto.role)
-      throw new BadRequestException('Not enough data');
+      throw new ValidationError('Not enough data');
 
     // 5. check user exists
 
@@ -133,7 +132,7 @@ export class UserService {
       select: { password: true },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundError('User not found');
 
     // data for update
 
@@ -154,7 +153,7 @@ export class UserService {
         user.password,
       );
 
-      if (!isOldPasswordCorrect) throw new ForbiddenException('Wrong password');
+      if (!isOldPasswordCorrect) throw new ForbiddenError('Wrong password');
 
       const newPassword = await bcrypt.hash(dto.newPassword, this.saltRounds);
 

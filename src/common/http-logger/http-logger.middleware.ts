@@ -1,4 +1,5 @@
-import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
+import { AppLoggerService } from '../logger/app-logger/app-logger.service';
 
 const SENSITIVE_FIELDS = ['password', 'accessToken', 'refreshToken'];
 
@@ -13,7 +14,7 @@ function sanitizeBody(body: unknown): unknown {
 
 @Injectable()
 export class HttpLoggerMiddleware implements NestMiddleware {
-  private readonly logger = new Logger(HttpLoggerMiddleware.name);
+  constructor(private readonly logger: AppLoggerService) {}
   use(req: any, res: any, next: () => void) {
     const startedAt = Date.now();
 
@@ -24,7 +25,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
       query: req.query,
       body: sanitizeBody(req.body),
     };
-    this.logger.debug(`Incoming request ${JSON.stringify(requestLog)}`);
+    this.logger.debug('Incoming request', requestLog);
 
     res.on('finish', () => {
       const responseTimeMs = Date.now() - startedAt;
@@ -33,7 +34,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
         statusCode: res.statusCode,
         responseTimeMs,
       };
-      this.logger.log(`Outgoing response ${JSON.stringify(responseLog)}`);
+      this.logger.log('Outgoing response', responseLog);
     });
 
     next();

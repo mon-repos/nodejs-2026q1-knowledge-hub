@@ -1,29 +1,21 @@
-import {
-  Injectable,
-  UnprocessableEntityException,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
-import { StorageService } from 'src/common/storage/storage.service';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { CommentEntity } from './entity/comment.entity';
 
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
+import { NotFoundError, ForbiddenError } from 'src/common/errors/app.error';
 
 @Injectable()
 export class CommentService {
-  constructor(
-    private readonly storageService: StorageService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string): Promise<CommentEntity> {
     const comment = await this.prisma.comment.findUnique({
       where: { id },
     });
 
-    if (!comment) throw new NotFoundException('Comment not found');
+    if (!comment) throw new NotFoundError('Comment not found');
 
     return {
       ...comment,
@@ -61,7 +53,7 @@ export class CommentService {
     if (sender.role !== 'admin') {
       if ('authorId' in dto) {
         if (sender.userId !== dto.authorId)
-          throw new ForbiddenException('Not enough rights');
+          throw new ForbiddenError('Not enough rights');
       } else dto.authorId = sender.userId;
     }
 
@@ -89,7 +81,7 @@ export class CommentService {
     const comment = await this.findById(id);
 
     if (sender.role !== 'admin' && comment.authorId !== sender.userId)
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     await this.prisma.comment.delete({ where: { id } });
   }

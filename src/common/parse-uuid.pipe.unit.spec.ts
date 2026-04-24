@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BadRequestException, ParseUUIDPipe } from '@nestjs/common';
+import { ParseUUIDPipe } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 describe('ParseUUIDPipe', () => {
   const pipe = new ParseUUIDPipe();
@@ -17,7 +18,7 @@ describe('ParseUUIDPipe', () => {
     await expect(pipe.transform(validUuid, metadata)).resolves.toBe(validUuid);
   });
 
-  it('should throw BadRequestException for invalid UUID', async () => {
+  it('should throw BadRequet for invalid UUID', async () => {
     await expect(pipe.transform(invalidUuid, metadata)).rejects.toThrow(
       BadRequestException,
     );

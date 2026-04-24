@@ -9,7 +9,6 @@ import {
   Delete,
   HttpCode,
   Req,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
@@ -18,6 +17,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { PublicUser } from './types/public-user.type';
 import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
+import { ForbiddenError } from 'src/common/errors/app.error';
 
 @Controller('user')
 export class UserController {
@@ -42,7 +42,7 @@ export class UserController {
     @Req() req: AuthenticatedRequest,
   ): Promise<PublicUser> {
     if (req.user.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.userService.create(dto);
   }
@@ -65,7 +65,7 @@ export class UserController {
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
     if (req.user.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.userService.delete(id);
   }

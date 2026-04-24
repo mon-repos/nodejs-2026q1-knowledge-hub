@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Reflector } from '@nestjs/core';
-import { UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from './auth.guard';
+import { UnauthorizedError } from 'src/common/errors/app.error';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;
@@ -65,9 +65,7 @@ describe('AuthGuard', () => {
   it('should throw if authorization header is missing', async () => {
     reflector.getAllAndOverride.mockReturnValueOnce(false);
 
-    await expect(guard.canActivate(context)).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedError);
 
     expect(authService.checkAccessJwt).not.toHaveBeenCalled();
   });
@@ -77,7 +75,7 @@ describe('AuthGuard', () => {
     request.headers.authorization = 'Bearer';
 
     await expect(guard.canActivate(context)).rejects.toThrow(
-      new UnauthorizedException('Invalid Authorization header format'),
+      new UnauthorizedError('Invalid Authorization header format'),
     );
 
     expect(authService.checkAccessJwt).not.toHaveBeenCalled();
@@ -87,11 +85,11 @@ describe('AuthGuard', () => {
     reflector.getAllAndOverride.mockReturnValueOnce(false);
     request.headers.authorization = 'Bearer expired-token';
     authService.checkAccessJwt.mockRejectedValueOnce(
-      new UnauthorizedException('Access token expired'),
+      new UnauthorizedError('Access token expired'),
     );
 
     await expect(guard.canActivate(context)).rejects.toThrow(
-      new UnauthorizedException('Access token expired'),
+      new UnauthorizedError('Access token expired'),
     );
 
     expect(authService.checkAccessJwt).toHaveBeenCalledWith('expired-token');

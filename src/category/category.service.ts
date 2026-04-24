@@ -1,12 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CategoryEntity } from './entity/category.entity';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundError, ValidationError } from 'src/common/errors/app.error';
 
 @Injectable()
 export class CategoryService {
@@ -21,7 +18,7 @@ export class CategoryService {
       where: { id },
     });
 
-    if (!category) throw new NotFoundException('Category not found');
+    if (!category) throw new NotFoundError('Category not found');
 
     return category;
   }
@@ -36,7 +33,7 @@ export class CategoryService {
     const hasAnyField = 'name' in dto || 'description' in dto;
 
     if (!hasAnyField) {
-      throw new BadRequestException('At least one field must be provided');
+      throw new ValidationError('At least one field must be provided');
     }
 
     await this.findById(id);

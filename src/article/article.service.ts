@@ -1,27 +1,19 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  UnprocessableEntityException,
-  ForbiddenException,
-} from '@nestjs/common';
-
-//import { StorageService } from 'src/common/storage/storage.service';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { ArticleEntity } from './entity/article.entity';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { ArticleQueryDto } from './dto/article-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
-//import { CommentService } from 'src/comment/comment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtCheckResult } from 'src/auth/types/jwt-check-result.type';
+import {
+  NotFoundError,
+  ValidationError,
+  ForbiddenError,
+} from 'src/common/errors/app.error';
 
 @Injectable()
 export class ArticleService {
-  constructor(
-    //private readonly storageService: StorageService,
-    //private readonly commentService: CommentService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async findAll(dto: ArticleQueryDto): Promise<ArticleEntity[]> {
     const articles = await this.prisma.article.findMany({
@@ -67,7 +59,7 @@ export class ArticleService {
       },
     });
 
-    if (!article) throw new NotFoundException('Article not found');
+    if (!article) throw new NotFoundError('Article not found');
 
     return {
       ...article,
@@ -85,7 +77,7 @@ export class ArticleService {
     if (sender.role !== 'admin') {
       if ('authorId' in dto) {
         if (sender.userId !== dto.authorId)
-          throw new ForbiddenException('Not enough rights');
+          throw new ForbiddenError('Not enough rights');
       } else dto.authorId = sender.userId;
     }
 
@@ -146,20 +138,13 @@ export class ArticleService {
     sender: JwtCheckResult,
   ): Promise<ArticleEntity> {
     const oldArticle = await this.findById(id);
-    /*
-    if (
-      user.role !== 'admin' &&
-      !(user.role === 'editor' && oldArticle.authorId === user.userId)
-    )
-      throw new ForbiddenException('Not enough rights');
-      */
 
     if (sender.role !== 'admin') {
       if (oldArticle.authorId !== sender.userId)
-        throw new ForbiddenException('Not enough rights');
+        throw new ForbiddenError('Not enough rights');
       if ('authorId' in dto) {
         if (sender.userId !== dto.authorId)
-          throw new ForbiddenException('Not enough rights');
+          throw new ForbiddenError('Not enough rights');
       }
     }
 
@@ -172,13 +157,10 @@ export class ArticleService {
       'tags' in dto;
 
     if (!hasAnyField) {
-      throw new BadRequestException('At least one field must be provided');
+      throw new ValidationError('At least one field must be provided');
     }
 
     if (dto.authorId) {
-      //if (user.role !== 'admin')
-      // throw new ForbiddenException('Not enough rights');
-
       const author = await this.prisma.user.findUnique({
         where: { id: dto.authorId },
         select: { id: true },
@@ -242,7 +224,7 @@ export class ArticleService {
       user.role !== 'admin' &&
       !(user.role === 'editor' && article.authorId === user.userId)
     )
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     await this.prisma.article.delete({ where: { id } });
   }

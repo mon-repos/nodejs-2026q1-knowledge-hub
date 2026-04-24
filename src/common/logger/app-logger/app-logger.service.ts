@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 type AppLogLevel = 'error' | 'warn' | 'log' | 'debug' | 'verbose';
 const LEVELS: AppLogLevel[] = ['error', 'warn', 'log', 'debug', 'verbose'];
+type LogMeta = Record<string, unknown>;
+type LogMetaOrContext = LogMeta | string;
 
 @Injectable()
 export class AppLoggerService {
@@ -17,36 +19,59 @@ export class AppLoggerService {
     return eventIndex <= this.minIndex;
   }
 
-  private write(level: AppLogLevel, message: string, trace?: string): void {
+  private write(
+    level: AppLogLevel,
+    message: string,
+    metaOrContext?: LogMetaOrContext,
+  ): void {
     if (!this.isLevelEnabled(level)) return;
+
+    const meta = this.normalizeMeta(metaOrContext);
 
     const entry = {
       timestamp: new Date().toISOString(),
       level,
       message,
-      trace,
+      ...meta,
     };
+
+    const metaText = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
 
     const output = this.isProduction
       ? JSON.stringify(entry)
-      : `[${entry.timestamp}] [${level.toUpperCase()}] ${message}`;
+      : `[${entry.timestamp}] [${level.toUpperCase()}] ${message}${metaText}`;
 
     console.log(output);
   }
 
-  log(message: string): void {
-    this.write('log', message);
+  private normalizeMeta(metaOrContext?: LogMetaOrContext): LogMeta {
+    if (!metaOrContext) return {};
+    if (typeof metaOrContext === 'string') return { context: metaOrContext };
+    return metaOrContext;
   }
-  error(message: string, trace?: string): void {
-    this.write('error', message, trace);
+
+  log(message: string, metaOrContext?: LogMetaOrContext): void {
+    this.write('log', message, metaOrContext);
   }
-  warn(message: string): void {
-    this.write('warn', message);
+
+  warn(message: string, metaOrContext?: LogMetaOrContext): void {
+    this.write('warn', message, metaOrContext);
   }
-  debug(message: string): void {
-    this.write('debug', message);
+
+  debug(message: string, metaOrContext?: LogMetaOrContext): void {
+    this.write('debug', message, metaOrContext);
   }
-  verbose(message: string): void {
-    this.write('verbose', message);
+
+  verbose(message: string, metaOrContext?: LogMetaOrContext): void {
+    this.write('verbose', message, metaOrContext);
+  }
+
+  error(
+    message: string,
+    stack?: string,
+    metaOrContext?: LogMetaOrContext,
+  ): void {
+    const meta = this.normalizeMeta(metaOrContext);
+    this.write('error', message, stack ? { ...meta, stack } : meta);
   }
 }

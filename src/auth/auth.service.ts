@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
@@ -15,6 +10,11 @@ import { UserService } from 'src/user/user.service';
 import type { JwtPair } from './types/jwt-pair.type';
 import type { PublicUser } from 'src/user/types/public-user.type';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
+import {
+  NotFoundError,
+  UnauthorizedError,
+  ForbiddenError,
+} from 'src/common/errors/app.error';
 
 @Injectable()
 export class AuthService {
@@ -59,7 +59,7 @@ export class AuthService {
       select: { id: true, role: true },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundError('User not found');
 
     const jtiAccess = crypto.randomUUID();
     const jtiRefresh = crypto.randomUUID();
@@ -94,13 +94,13 @@ export class AuthService {
       });
     } catch (error) {
       if ((error as Error).name === 'TokenExpiredError') {
-        throw new UnauthorizedException('Access token expired');
+        throw new UnauthorizedError('Access token expired');
       }
-      throw new UnauthorizedException('Invalid access token');
+      throw new UnauthorizedError('Invalid access token');
     }
 
     if (payload.tokenType !== 'access')
-      throw new UnauthorizedException('Invalid access token');
+      throw new UnauthorizedError('Invalid access token');
 
     const sender = await this.prisma.user.findUnique({
       where: { id: payload.userId },
@@ -108,7 +108,7 @@ export class AuthService {
     });
 
     if (!sender) {
-      throw new UnauthorizedException('Invalid access token');
+      throw new UnauthorizedError('Invalid access token');
     }
 
     return {
@@ -126,13 +126,13 @@ export class AuthService {
       });
     } catch (error) {
       if ((error as Error).name === 'TokenExpiredError') {
-        throw new ForbiddenException('Refresh token expired');
+        throw new ForbiddenError('Refresh token expired');
       }
-      throw new ForbiddenException('Invalid refresh token');
+      throw new ForbiddenError('Invalid refresh token');
     }
 
     if (payload.tokenType !== 'refresh')
-      throw new ForbiddenException('Invalid refresh token');
+      throw new ForbiddenError('Invalid refresh token');
 
     const sender = await this.prisma.user.findUnique({
       where: { id: payload.userId },
@@ -140,7 +140,7 @@ export class AuthService {
     });
 
     if (!sender) {
-      throw new ForbiddenException('Invalid refresh token');
+      throw new ForbiddenError('Invalid refresh token');
     }
 
     return {

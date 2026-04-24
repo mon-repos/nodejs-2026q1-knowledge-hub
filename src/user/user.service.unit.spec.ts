@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as bcrypt from 'bcrypt';
 import { Prisma } from 'src/generated/prisma/client';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserRole } from '@prisma/client';
+import {
+  ForbiddenError,
+  ValidationError,
+  NotFoundError,
+} from 'src/common/errors/app.error';
 
 vi.mock('bcrypt', () => ({ hash: vi.fn(), compare: vi.fn() }));
 
@@ -89,9 +89,7 @@ describe('UserService', () => {
 
   it('should throw not found if user does not exist', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null);
-    await expect(service.findById(incorrectId)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(service.findById(incorrectId)).rejects.toThrow(NotFoundError);
   });
 
   it('should return user without password by id', async () => {
@@ -120,7 +118,7 @@ describe('UserService', () => {
       .mockRejectedValueOnce('other_error');
 
     await expect(service.create(userToCreateNotHashed)).rejects.toThrow(
-      BadRequestException,
+      ValidationError,
     );
     await expect(service.create(userToCreateNotHashed)).rejects.toThrow(
       'other_error',
@@ -166,7 +164,7 @@ describe('UserService', () => {
 
     await expect(
       service.isPasswordCorrectByLogin(loginAndPassword),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it('should let non-admin update own password', async () => {
@@ -193,36 +191,36 @@ describe('UserService', () => {
 
     await expect(
       service.update(correctId, oldNewPassword, sender),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it('should throw if non-admin update role', async () => {
     const dto = { role: UserRole.editor };
 
     await expect(service.update(correctId, dto, sender)).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
   });
 
   it('should throw if non-admin update another user', async () => {
     await expect(
       service.update(incorrectId, oldNewPassword, sender),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it('should throw if not both old and new passwords present', async () => {
     await expect(
       service.update(correctId, { oldPassword: password }, sender),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(ValidationError);
 
     await expect(
       service.update(correctId, { newPassword: 'new_password' }, sender),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(ValidationError);
   });
 
   it('should throw if neither password nor role present at update', async () => {
     await expect(service.update(correctId, {}, adminSender)).rejects.toThrow(
-      BadRequestException,
+      ValidationError,
     );
   });
 
@@ -240,9 +238,7 @@ describe('UserService', () => {
   it('should ensure user exists before deleting', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null);
 
-    await expect(service.delete(incorrectId)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(service.delete(incorrectId)).rejects.toThrow(NotFoundError);
 
     expect(prisma.user.delete).not.toHaveBeenCalled();
   });

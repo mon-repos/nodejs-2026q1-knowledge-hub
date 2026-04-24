@@ -8,7 +8,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions/all-excepti
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.useLogger(new AppLoggerService());
+  app.useLogger(app.get(AppLoggerService));
   app.useGlobalFilters(new AllExceptionsFilter());
 
   const configService = app.get(ConfigService);

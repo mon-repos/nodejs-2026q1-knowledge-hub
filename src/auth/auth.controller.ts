@@ -1,17 +1,11 @@
-import {
-  Controller,
-  Body,
-  Post,
-  UnauthorizedException,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Body, Post, HttpCode, HttpStatus } from '@nestjs/common';
 
 import { LoginPasswordDto } from './dto/login-password.dto/login-password.dto';
 import { AuthService } from './auth.service';
 import type { JwtPair } from './types/jwt-pair.type';
 import { Public } from './decorators/public/public.decorator';
 import type { PublicUser } from 'src/user/types/public-user.type';
+import { UnauthorizedError } from 'src/common/errors/app.error';
 
 @Controller('auth')
 export class AuthController {
@@ -39,7 +33,7 @@ export class AuthController {
       !body.refreshToken ||
       typeof body.refreshToken !== 'string'
     ) {
-      throw new UnauthorizedException('refreshToken is required');
+      throw new UnauthorizedError('refreshToken is required');
     }
     return this.authService.refresh(body.refreshToken);
   }

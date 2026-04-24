@@ -10,7 +10,6 @@ import {
   HttpCode,
   Query,
   Req,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ArticleService } from './article.service';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -19,6 +18,7 @@ import { ArticleEntity } from './entity/article.entity';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
+import { ForbiddenError } from 'src/common/errors/app.error';
 
 @Controller('article')
 export class ArticleController {
@@ -43,7 +43,7 @@ export class ArticleController {
     @Req() req: AuthenticatedRequest,
   ): Promise<ArticleEntity> {
     if (req.user.role === 'viewer')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.articleService.create(dto, req.user);
   }
@@ -56,7 +56,7 @@ export class ArticleController {
     @Req() req: AuthenticatedRequest,
   ): Promise<ArticleEntity> {
     if (req.user.role === 'viewer')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.articleService.update(id, dto, req.user);
   }
@@ -69,7 +69,7 @@ export class ArticleController {
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
     if (req.user.role === 'viewer')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.articleService.delete(id, req.user);
   }
