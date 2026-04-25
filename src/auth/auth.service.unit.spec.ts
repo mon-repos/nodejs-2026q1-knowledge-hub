@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { ForbiddenException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { AuthService } from './auth.service';
+import { ForbiddenError } from 'src/common/errors/app.error';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -218,23 +217,23 @@ describe('AuthService', () => {
     );
   });
 
-  it('invalid refresh token should throw Forbidden exception', async () => {
+  it('invalid refresh token should throw Forbidden error', async () => {
     const error = new Error();
     error.name = 'NotTokenExpiredError';
 
     jwtService.verifyAsync.mockRejectedValueOnce(error);
 
     await expect(service.checkRefreshJwt(jwtRefreshToken)).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
   });
 
-  it('successful refresh JWT verification with absent user should throw Forbidden exception', async () => {
+  it('successful refresh JWT verification with absent user should throw Forbidden error', async () => {
     jwtService.verifyAsync.mockResolvedValueOnce(refreshJwtPayload);
     prisma.user.findUnique.mockResolvedValueOnce(null);
 
     await expect(service.checkRefreshJwt(jwtRefreshToken)).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
 
     expect(jwtService.verifyAsync).toHaveBeenCalledWith(
@@ -252,7 +251,7 @@ describe('AuthService', () => {
     //prisma.user.findUnique.mockResolvedValueOnce(userFromDbResult);
 
     await expect(service.checkRefreshJwt(jwtAccessToken)).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
 
     expect(jwtService.verifyAsync).toHaveBeenCalledWith(
@@ -274,10 +273,10 @@ describe('AuthService', () => {
   });
 
   it('refresh should not generate new tokens if the old one invalid', async () => {
-    jwtService.verifyAsync.mockRejectedValue(ForbiddenException);
+    jwtService.verifyAsync.mockRejectedValue(ForbiddenError);
 
     await expect(service.refresh(jwtRefreshToken)).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
 
     expect(jwtService.verifyAsync).toHaveBeenCalledWith(
@@ -306,11 +305,11 @@ describe('AuthService', () => {
 
   it('login should not generate tokens if password is invalid', async () => {
     userService.isPasswordCorrectByLogin.mockRejectedValueOnce(
-      new ForbiddenException(),
+      new ForbiddenError(),
     );
 
     await expect(service.login({ login, password })).rejects.toThrow(
-      ForbiddenException,
+      ForbiddenError,
     );
   });
 

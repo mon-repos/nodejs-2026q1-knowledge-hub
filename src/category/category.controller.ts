@@ -9,7 +9,6 @@ import {
   Delete,
   HttpCode,
   Req,
-  ForbiddenException,
 } from '@nestjs/common';
 
 import { CategoryService } from './category.service';
@@ -18,6 +17,7 @@ import { CategoryEntity } from './entity/category.entity';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
+import { ForbiddenError } from 'src/common/errors/app.error';
 
 @Controller('category')
 export class CategoryController {
@@ -44,7 +44,7 @@ export class CategoryController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CategoryEntity> {
     if (req.user.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.categoryService.create(dto);
   }
@@ -57,7 +57,7 @@ export class CategoryController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CategoryEntity> {
     if (req.user.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.categoryService.update(categoryId, dto);
   }
@@ -70,7 +70,7 @@ export class CategoryController {
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
     if (req.user.role !== 'admin')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.categoryService.delete(categoryId);
   }

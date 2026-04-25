@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { UnprocessableEntityException } from '@nestjs/common';
 import { ArticleStatus, UserRole } from '@prisma/client';
 import { ArticleService } from './article.service';
+import {
+  ValidationError,
+  ForbiddenError,
+  NotFoundError,
+} from 'src/common/errors/app.error';
 
 describe('ArticleService', () => {
   let service: ArticleService;
@@ -172,9 +172,7 @@ describe('ArticleService', () => {
   it('should throw not found if article not exist', async () => {
     prisma.article.findUnique.mockResolvedValueOnce(null);
 
-    await expect(service.findById(articleId)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(service.findById(articleId)).rejects.toThrow(NotFoundError);
   });
 
   it('should let non-admin create article without authorId', async () => {
@@ -229,7 +227,7 @@ describe('ArticleService', () => {
         },
         editorSender,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it('should throw if admin creates article with not existing authorId', async () => {
@@ -315,14 +313,14 @@ describe('ArticleService', () => {
 
     await expect(
       service.update(articleId, { title: 'New title' }, editorSender),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it('should throw if update dto is empty', async () => {
     prisma.article.findUnique.mockResolvedValueOnce(articleFromDbResult);
 
     await expect(service.update(articleId, {}, adminSender)).rejects.toThrow(
-      BadRequestException,
+      ValidationError,
     );
   });
 
@@ -393,7 +391,7 @@ describe('ArticleService', () => {
         ...editorSender,
         role: UserRole.editor,
       }),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenError);
 
     expect(prisma.article.delete).not.toHaveBeenCalled();
   });

@@ -9,13 +9,13 @@ import {
   ParseUUIDPipe,
   Param,
   Req,
-  ForbiddenException,
 } from '@nestjs/common';
 import { CommentService } from './comment.service';
 import { CommentEntity } from './entity/comment.entity';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { AuthenticatedRequest } from 'src/auth/types/authenticated-request.type';
+import { ForbiddenError } from 'src/common/errors/app.error';
 
 @Controller('comment')
 export class CommentController {
@@ -42,7 +42,7 @@ export class CommentController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CommentEntity> {
     if (req.user.role === 'viewer')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.commentService.create(dto, req.user);
   }
@@ -55,7 +55,7 @@ export class CommentController {
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
     if (req.user.role === 'viewer')
-      throw new ForbiddenException('Not enough rights');
+      throw new ForbiddenError('Not enough rights');
 
     return this.commentService.delete(id, req.user);
   }
