@@ -14,7 +14,6 @@ export default defineConfig({
         'src/generated/**',
         'src/prisma/**',
         'src/comment/**',
-        'src/common/storage/**',
         'src/auth/decorators/**',
       ],
     },

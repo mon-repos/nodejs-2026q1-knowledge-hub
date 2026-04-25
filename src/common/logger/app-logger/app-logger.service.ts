@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 type AppLogLevel = 'error' | 'warn' | 'log' | 'debug' | 'verbose';
-const LEVELS: AppLogLevel[] = ['error', 'warn', 'log', 'debug', 'verbose'];
+const LEVELS: AppLogLevel[] = ['error', 'warn', 'log', 'debug', 'verbose']; // decreasing order of importance
 type LogMeta = Record<string, unknown>;
 type LogMetaOrContext = LogMeta | string;
 

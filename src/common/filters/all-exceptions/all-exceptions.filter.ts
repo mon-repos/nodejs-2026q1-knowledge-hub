@@ -29,7 +29,17 @@ export class AllExceptionsFilter<T> implements ExceptionFilter {
 
     const stack = exception instanceof Error ? exception.stack : undefined;
 
-    this.logger.error(`${statusCode} ${message}`, stack);
+    if (statusCode >= 403) {
+      this.logger.error(message, stack, {
+        statusCode,
+        context: AllExceptionsFilter.name,
+      });
+    } else {
+      this.logger.warn(message, {
+        statusCode,
+        context: AllExceptionsFilter.name,
+      });
+    }
 
     const response = host.switchToHttp().getResponse<Response>();
 

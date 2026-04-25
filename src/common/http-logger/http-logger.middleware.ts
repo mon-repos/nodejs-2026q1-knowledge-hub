@@ -19,7 +19,6 @@ export class HttpLoggerMiddleware implements NestMiddleware {
     const startedAt = Date.now();
 
     const requestLog = {
-      //timestamp: new Date().toISOString(),
       method: req.method,
       url: req.originalUrl,
       query: req.query,
@@ -30,7 +29,6 @@ export class HttpLoggerMiddleware implements NestMiddleware {
     res.on('finish', () => {
       const responseTimeMs = Date.now() - startedAt;
       const responseLog = {
-        //timestamp: new Date().toISOString(),
         statusCode: res.statusCode,
         responseTimeMs,
       };
