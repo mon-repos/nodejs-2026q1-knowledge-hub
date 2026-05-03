@@ -6,13 +6,16 @@ import {
   Post,
   HttpCode,
   Get,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { AiService } from './ai.service';
 import { SummarizeArticleDto } from './dto/summarize-article.dto';
 import { AnalyzeArticleDto } from './dto/analyze-article.dto';
 import { TranslateArticleDto } from './dto/translate-article.dto';
+import { AiRateLimitGuard } from './ai-rate-limit.guard';
 
+@UseGuards(AiRateLimitGuard)
 @Controller('ai')
 export class AiController {
   constructor(private readonly aiService: AiService) {}
