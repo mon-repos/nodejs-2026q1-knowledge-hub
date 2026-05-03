@@ -10,6 +10,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { AiService } from './ai.service';
 import { SummarizeArticleDto } from './dto/summarize-article.dto';
 import { AnalyzeArticleDto } from './dto/analyze-article.dto';
+import { TranslateArticleDto } from './dto/translate-article.dto';
 
 @Controller('ai')
 export class AiController {
@@ -33,5 +34,15 @@ export class AiController {
     @Body() dto: AnalyzeArticleDto,
   ) {
     return this.aiService.analyze(articleId, dto.task ?? 'review');
+  }
+
+  @Post('articles/:articleId/translate')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  translate(
+    @Param('articleId', ParseUUIDPipe) articleId: string,
+    @Body() dto: TranslateArticleDto,
+  ) {
+    return this.aiService.translate(articleId, dto);
   }
 }

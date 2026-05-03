@@ -6,6 +6,8 @@ import { GeminiService } from './gemini.service';
 import { AnalyzeTask } from './types/analyze-task.type';
 import { buildAnalyzePrompt } from './prompts/analyze.prompt';
 import { GeminiBadResponseError } from './errors/gemini.errors';
+import { TranslateArticleDto } from './dto/translate-article.dto';
+import { buildTranslatePrompt } from './prompts/translate.prompt';
 
 @Injectable()
 export class AiService {
@@ -60,6 +62,40 @@ export class AiService {
       analysis: parsed.analysis,
       suggestions: parsed.suggestions,
       severity: parsed.severity,
+    };
+  }
+
+  async translate(articleId: string, dto: TranslateArticleDto) {
+    const article = await this.articleService.findById(articleId);
+
+    const prompt = buildTranslatePrompt(
+      article.content,
+      dto.targetLanguage,
+      dto.sourceLanguage,
+    );
+
+    const result = await this.gemini.request(prompt);
+
+    let parsed: any;
+
+    try {
+      parsed = JSON.parse(result.text);
+    } catch {
+      throw new GeminiBadResponseError();
+    }
+
+    if (
+      !Object.prototype.hasOwnProperty.call(parsed, 'translatedText') ||
+      !Object.prototype.hasOwnProperty.call(parsed, 'detectedLanguage') ||
+      typeof parsed.translatedText !== 'string' ||
+      typeof parsed.detectedLanguage !== 'string'
+    )
+      throw new GeminiBadResponseError();
+
+    return {
+      articleId,
+      translatedText: parsed.translatedText,
+      detectedLanguage: parsed.detectedLanguage,
     };
   }
 }
