@@ -12,6 +12,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth/guards/auth/auth.guard';
 import { AppLoggerService } from './common/logger/app-logger/app-logger.service';
 import { HttpLoggerMiddleware } from './common/http-logger/http-logger.middleware';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { HttpLoggerMiddleware } from './common/http-logger/http-logger.middlewar
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     AuthModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [
