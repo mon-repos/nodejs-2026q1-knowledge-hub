@@ -1,7 +1,16 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import { AppLoggerService } from '../logger/app-logger/app-logger.service';
 
-const SENSITIVE_FIELDS = ['password', 'accessToken', 'refreshToken'];
+const SENSITIVE_FIELDS = [
+  'password',
+  'accessToken',
+  'refreshToken',
+  'authorization',
+  'cookie',
+  'x-goog-api-key',
+  'GEMINI_API_KEY',
+  'apiKey',
+];
 
 function sanitizeBody(body: unknown): unknown {
   if (!body || typeof body !== 'object') return body;
