@@ -5,6 +5,7 @@ import {
   ParseUUIDPipe,
   Post,
   HttpCode,
+  Get,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { AiService } from './ai.service';
@@ -44,5 +45,12 @@ export class AiController {
     @Body() dto: TranslateArticleDto,
   ) {
     return this.aiService.translate(articleId, dto);
+  }
+
+  @Get('usage')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  usageStat() {
+    return this.aiService.usageStat();
   }
 }

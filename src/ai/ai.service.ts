@@ -8,12 +8,14 @@ import { buildAnalyzePrompt } from './prompts/analyze.prompt';
 import { GeminiBadResponseError } from './errors/gemini.errors';
 import { TranslateArticleDto } from './dto/translate-article.dto';
 import { buildTranslatePrompt } from './prompts/translate.prompt';
+import { AiTrackingService } from './ai-tracking.service';
 
 @Injectable()
 export class AiService {
   constructor(
     private readonly articleService: ArticleService,
     private readonly gemini: GeminiService,
+    private readonly aiTrackingService: AiTrackingService,
   ) {}
 
   async summarize(articleId: string, length: SummaryLength = 'medium') {
@@ -22,6 +24,8 @@ export class AiService {
     const prompt = buildSummarizePrompt(article.content, length);
 
     const result = await this.gemini.request(prompt);
+
+    this.aiTrackingService.increase('summarize', result.totalTokens ?? 0);
 
     return {
       articleId,
@@ -56,6 +60,8 @@ export class AiService {
       !['info', 'warning', 'error'].includes(parsed.severity)
     )
       throw new GeminiBadResponseError();
+
+    this.aiTrackingService.increase('analyze', result.totalTokens ?? 0);
 
     return {
       articleId,
@@ -92,10 +98,16 @@ export class AiService {
     )
       throw new GeminiBadResponseError();
 
+    this.aiTrackingService.increase('translate', result.totalTokens ?? 0);
+
     return {
       articleId,
       translatedText: parsed.translatedText,
       detectedLanguage: parsed.detectedLanguage,
     };
+  }
+
+  async usageStat() {
+    return this.aiTrackingService.usageStat();
   }
 }
