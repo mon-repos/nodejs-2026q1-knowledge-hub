@@ -103,7 +103,7 @@ export class ArticleService {
       }
     }
 
-    const { tags, ...articleData } = dto;
+    const { tags = [], ...articleData } = dto;
 
     const article = await this.prisma.article.create({
       data: {

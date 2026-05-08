@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { RagController } from './rag.controller';
+import { RagService } from './rag.service';
+import { PrismaModule } from 'src/prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [RagController],
+  providers: [RagService],
+})
+export class RagModule {}
