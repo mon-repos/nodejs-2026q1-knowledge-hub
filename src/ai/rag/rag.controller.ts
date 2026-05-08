@@ -4,6 +4,7 @@ import { RagService } from './rag.service';
 //import { AiRateLimitGuard } from '../ai-rate-limit.guard';
 import { IndexArticleDto } from './dto/index-article.dto';
 import { RagSearchDto } from './dto/rag-search.dto';
+import { RagChatDto } from './dto/rag-chat.dto';
 
 @Controller('ai/rag')
 export class RagController {
@@ -24,5 +25,12 @@ export class RagController {
   @HttpCode(200)
   search(@Body() dto: RagSearchDto) {
     return this.ragService.search({ limit: 5, ...dto });
+  }
+
+  @Post('chat')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  chat(@Body() dto: RagChatDto) {
+    return this.ragService.chat(dto);
   }
 }

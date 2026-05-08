@@ -5,6 +5,7 @@ import { GoogleGenAI } from '@google/genai';
 import { ArticleStatus } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RagSearchDto } from './dto/rag-search.dto';
+import { RagChatDto } from './dto/rag-chat.dto';
 
 @Injectable()
 export class RagService implements OnModuleInit {
@@ -16,6 +17,7 @@ export class RagService implements OnModuleInit {
   private readonly geminiEmbeddingModel: string;
   private readonly ragVectorSize: number;
   private readonly gemini: GoogleGenAI;
+  private readonly geminiModel: string;
 
   constructor(
     private readonly config: ConfigService,
@@ -39,6 +41,7 @@ export class RagService implements OnModuleInit {
     this.gemini = new GoogleGenAI({
       apiKey: this.config.getOrThrow<string>('GEMINI_API_KEY'),
     });
+    this.geminiModel = this.config.getOrThrow<string>('GEMINI_MODEL');
   }
 
   async onModuleInit() {
@@ -209,6 +212,52 @@ export class RagService implements OnModuleInit {
           similarity: item.score,
         };
       }),
+    };
+  }
+
+  async chat(dto: RagChatDto) {
+    const similarEmbeddings = await this.search({
+      query: dto.question,
+      limit: 5,
+    });
+
+    const questionContext = similarEmbeddings.results
+      .map((item, index) => {
+        return `
+        Source #${index + 1}
+        Article title: ${item.articleTitle}
+        Similarity: ${item.similarity}
+        Chunk: ${item.chunk}
+        `;
+      })
+      .join('\n');
+
+    const prompt = `
+    You are RAG AI assistant.
+
+    Answer the user question using only the provided context.
+    If the answer is not present at the context, just say that.
+    Don't invent facts not present in the context.
+    
+    User question:
+    ${dto.question}
+    
+    Context:
+    ${questionContext}
+    `;
+
+    const geminiResponse = await this.gemini.models.generateContent({
+      model: this.geminiModel,
+      contents: prompt,
+    });
+
+    return {
+      answer: geminiResponse.text,
+      sources: similarEmbeddings.results.map((item) => ({
+        articleId: item.articleId,
+        articleTitle: item.articleTitle,
+        similarity: item.similarity,
+      })),
     };
   }
 }
