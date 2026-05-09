@@ -1,4 +1,12 @@
-import { Controller, Post, Body, HttpCode } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  Delete,
+  Param,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { RagService } from './rag.service';
 //import { AiRateLimitGuard } from '../ai-rate-limit.guard';
@@ -32,5 +40,12 @@ export class RagController {
   @HttpCode(200)
   chat(@Body() dto: RagChatDto) {
     return this.ragService.chat(dto);
+  }
+
+  @Delete('index/articles/:articleId')
+  @ApiBearerAuth()
+  @HttpCode(204)
+  delete(@Param('articleId', ParseUUIDPipe) articleId: string) {
+    return this.ragService.delete(articleId);
   }
 }

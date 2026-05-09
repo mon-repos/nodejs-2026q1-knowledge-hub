@@ -69,7 +69,6 @@ export class ArticleService {
     };
   }
 
-  //update if non-admin creates article with authorId it should match his userId
   async create(
     dto: CreateArticleDto,
     sender: JwtCheckResult,

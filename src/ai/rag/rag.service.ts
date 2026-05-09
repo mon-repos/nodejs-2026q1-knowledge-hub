@@ -6,6 +6,7 @@ import { ArticleStatus } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RagSearchDto } from './dto/rag-search.dto';
 import { RagChatDto } from './dto/rag-chat.dto';
+import { NotFoundError } from 'src/common/errors/app.error';
 
 @Injectable()
 export class RagService implements OnModuleInit {
@@ -132,7 +133,7 @@ export class RagService implements OnModuleInit {
 
     const embeddings = embeddingsResult.embeddings;
 
-    // TODO add deleting of old chunks of these articles
+    if (articleIds?.length) await this.deleteChunks(articleIds);
 
     await this.vectordb.upsert(this.ragVectorCollection, {
       wait: true,
@@ -236,8 +237,9 @@ export class RagService implements OnModuleInit {
     You are RAG AI assistant.
 
     Answer the user question using only the provided context.
-    If the answer is not present at the context, just say that.
-    Don't invent facts not present in the context.
+    If the answer is not strictly present at the context, give a generalized answer basing on the context. 
+    If there are not enough facts in the context even for a generalized answer, just say that.
+    Don't invent facts.
     
     User question:
     ${dto.question}
@@ -251,13 +253,66 @@ export class RagService implements OnModuleInit {
       contents: prompt,
     });
 
+    const conversationId = dto.conversationId ?? crypto.randomUUID();
+
     return {
       answer: geminiResponse.text,
       sources: similarEmbeddings.results.map((item) => ({
         articleId: item.articleId,
         articleTitle: item.articleTitle,
-        similarity: item.similarity,
+        relevantChunk: item.chunk,
       })),
+      conversationId,
     };
+  }
+
+  async delete(articleId: string) {
+    const article = await this.prismaService.article.findUnique({
+      where: {
+        id: articleId,
+      },
+    });
+    if (!article) throw new NotFoundError('Article not found');
+
+    const isChunkExist = await this.isChunkExistByArticleId(articleId);
+    if (!isChunkExist)
+      throw new NotFoundError('Indexes of the article not found');
+
+    await this.deleteChunks([articleId]);
+  }
+
+  async deleteChunks(articleIds: string[]) {
+    if (!articleIds.length) return;
+    await this.vectordb.delete(this.ragVectorCollection, {
+      wait: true,
+      filter: {
+        must: [
+          {
+            key: 'articleId',
+            match: { any: articleIds },
+          },
+        ],
+      },
+    });
+  }
+
+  private async isChunkExistByArticleId(articleId: string) {
+    const result = await this.vectordb.scroll(this.ragVectorCollection, {
+      filter: {
+        must: [
+          {
+            key: 'articleId',
+            match: {
+              value: articleId,
+            },
+          },
+        ],
+      },
+      limit: 1,
+      with_payload: false,
+      with_vector: false,
+    });
+
+    return result.points.length > 0;
   }
 }
