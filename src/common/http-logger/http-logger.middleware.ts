@@ -25,6 +25,12 @@ function sanitizeBody(body: unknown): unknown {
 export class HttpLoggerMiddleware implements NestMiddleware {
   constructor(private readonly logger: AppLoggerService) {}
   use(req: any, res: any, next: () => void) {
+    const url = req.originalUrl?.split('?')[0];
+
+    if (url === '/health') {
+      return next();
+    }
+
     const startedAt = Date.now();
 
     const requestLog = {
