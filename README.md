@@ -145,9 +145,9 @@ docker compose --profile debug down
 
 https://hub.docker.com/r/monreposdocker/knowledge-hub
 
-## AI
+## RAG
 
-1. How to obtain Gemini API key (step-by-step)
+### 1. How to obtain Gemini API key (step-by-step)
 
 - visit https://aistudio.google.com/app/apikey
 - login to a google account (works for US, EU, perhaps other regions)
@@ -156,83 +156,112 @@ https://hub.docker.com/r/monreposdocker/knowledge-hub
 - press “Create key”
 - copy the API key
 
-2. Which Gemini model is used
+### 2. Which Gemini models are used
 
-- gemini-2.5-flash-lite
+- for generation: gemini-2.5-flash-lite
+- for embeddings: gemini-embedding-001
 
-3. Required .env variables
+### 3. Required .env variables
 
-3.1. for Gemini:
+#### 3.1. for Gemini:
 
 GEMINI_API_KEY=<paste_copied_API_key_here>
 GEMINI_API_BASE_URL=https://generativelanguage.googleapis.com
 GEMINI_MODEL=gemini-2.5-flash-lite
 AI_RATE_LIMIT_RPM=<any_number_for_example_5>
 
-3.2. for the testing process:
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+RAG_VECTOR_DB_PROVIDER=qdrant
+RAG_VECTOR_DB_URL=http://vectordb:6333
+RAG_VECTOR_COLLECTION=knowledge_hub_articles
+RAG_CHUNK_SIZE=800
+RAG_CHUNK_OVERLAP=200
+
+#### 3.2. for the testing process:
+
 PORT=4000
 TEST_AUTH_MODE=yes
 POSTGRES_HOST=db
 POSTGRES_PORT=5435
 DATABASE_URL=postgresql://db_user:db_password@db:5435/knowledge_hub?schema=public
 
-4. how to run the app and test AI endpoints
+### 4. how to run the app and test AI endpoints
 
 - run command: docker compose up
 
-5. when the app got started, in another terminal run commands.
+### 5. when the app got started, in another terminal run commands4
 
-5.1. Create admin user
+#### 5.1. Create admin user
 
+```
 curl -i -X POST http://localhost:4000/auth/signup \
  -H "Content-Type: application/json" \
  -d '{"login":"TEST_AUTH_LOGIN","password":"TestAdmin123!"}'
+```
 
-5.2. Login + save access token
+#### 5.2. Login + save access token
 
+```
 TOKEN_RESPONSE=$(curl -s -X POST http://localhost:4000/auth/login \
   -H "Content-Type: application/json" \
   -d '{"login":"TEST_AUTH_LOGIN","password":"TestAdmin123!"}')
-export ACCESS_TOKEN=$(node -e "const data = JSON.parse(process.argv[1]); console.log(data.accessToken || '');" "$TOKEN_RESPONSE")
+export ACCESS_TOKEN=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.accessToken)" "$TOKEN_RESPONSE")
+echo "$ACCESS_TOKEN"
+```
 
-5.3. Create test article + save article id
+#### 5.3. Create test article + save article id
 
-ARTICLE_RESPONSE=$(curl -s -X POST http://localhost:4000/article \
+##### 5.3.1. Article 1
+
+```
+curl -s -X POST http://localhost:4000/article \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"title":"AI integration test article","content":"NestJS is a Node.js framework for building server-side applications. It uses modules, controllers, and services to organize code. This article explains the basic structure but does not provide examples or mention testing.","tags":["ai-test","manual-check"]}')
-export ARTICLE_ID=$(node -e "const data = JSON.parse(process.argv[1]); console.log(data.id || '');" "$ARTICLE_RESPONSE")
+  -d '{"title":"RAG Test 1: Artemis and Gateway","content":"NASA prepares lunar logistics around the Artemis program. Orion carries crew from Earth orbit toward the Moon. The Space Launch System provides heavy launch capability, while the Gateway station is planned as a small orbital hub near the Moon. Key entities are Artemis, Orion, SLS, Gateway and NASA. Cargo must include oxygen, water, spare parts, navigation hardware and emergency repair kits. The Human Landing System connects lunar orbit with the surface. Engineers need to know which vehicle carries people, which vehicle lands, and which station stores equipment before descent. Gateway is not the same thing as a lunar base. Gateway is an orbital platform, while a surface base stands on lunar soil. Orion is not a lander. Orion is mainly the crew capsule for deep-space transport. Artemis is the program name joining these systems into one mission architecture.","status":"published","tags":["artemis","orion","gateway"]}'
+```
 
-5.4. Check summarize
+##### 5.3.2. Article 2
 
-curl -i -X POST http://localhost:4000/ai/articles/$ARTICLE_ID/summarize \
- -H "Authorization: Bearer $ACCESS_TOKEN" \
- -H "Content-Type: application/json" \
- -d '{"maxLength":"short"}'
+```
+curl -s -X POST http://localhost:4000/article \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"RAG Test 2: Starship and Propellant Depot","content":"SpaceX Starship is discussed as a large transport system for lunar logistics. In NASA planning, a lunar Starship variant is connected with the Human Landing System. Important entities are Starship, SpaceX, HLS, propellant depot, tanker flights and Mechazilla. The difficult part is not only landing. A large lunar lander needs propellant before it can leave Earth orbit and travel toward the Moon. That is why the plan mentions tanker flights and orbital refueling. A depot can be imagined as a fuel station in space. Starship tankers would bring fuel to the depot, and lunar Starship would receive it. Surface logistics are different from orbital logistics. On the lunar surface, cargo must survive dust, cold nights, radiation and uneven terrain. A rover may move containers from the landing zone to a habitat. Solar panels, batteries, antennas and drilling tools become more important than launch hardware after landing. The entity Mechazilla belongs to the launch site and booster recovery system, not to the Moon itself.","status":"published","tags":["starship","depot","rover"]}'
+```
 
-5.5. Check usage statistics
+##### 5.3.3 Article 3
 
-curl -i http://localhost:4000/ai/usage \
- -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+curl -s -X POST http://localhost:4000/article \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"RAG Test 3: ESA JAXA and Robotics","content":"International partners also appear in lunar logistics. ESA works on service modules and exploration infrastructure. JAXA studies pressurized rovers and surface mobility. CSA is known for robotic systems such as Canadarm technology. The key entities are ESA, JAXA, CSA, pressurized rover and robotic arm. Robotic support matters because astronauts cannot manually move every container. A robotic arm can unload cargo, inspect equipment and help assemble structures. A pressurized rover can let astronauts travel farther while staying inside a protected cabin.","status":"published","tags":["esa","jaxa","robotics"]}'
+```
 
-5.6. Check translate
+#### 5.4 Index articles
 
-curl -i -X POST http://localhost:4000/ai/articles/$ARTICLE_ID/translate \
- -H "Authorization: Bearer $ACCESS_TOKEN" \
- -H "Content-Type: application/json" \
- -d '{"targetLanguage":"Russian"}'
+```
+curl -i -X POST http://localhost:4000/ai/rag/index \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+```
 
-5.7. Check analyze
+#### 5.5. Search chunks by query
 
-curl -i -X POST http://localhost:4000/ai/articles/$ARTICLE_ID/analyze \
- -H "Authorization: Bearer $ACCESS_TOKEN" \
- -H "Content-Type: application/json" \
- -d '{"task":"review"}'
+```
+curl -i -X POST http://localhost:4000/ai/rag/search \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"Which system is used for orbital refueling and tanker flights?","limit":5}'
+```
 
-5.8. Check usage statistics updated & repeat several times to check rate limit
+#### 5.6. Request gemini with chunks
 
-curl -i http://localhost:4000/ai/usage \
- -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+curl -i -X POST http://localhost:4000/ai/rag/chat \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Which system is used for orbital refueling and tanker flights?"}'
+```
 
 6. After the test.
 
