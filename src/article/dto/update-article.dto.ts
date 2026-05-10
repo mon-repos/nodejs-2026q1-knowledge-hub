@@ -34,7 +34,7 @@ export class UpdateArticleDto {
   })
   @IsOptional()
   @IsUUID()
-  categoryId?: string | null; // Shall let nullify by request?
+  categoryId?: string | null;
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()

@@ -123,6 +123,14 @@ export class RagService implements OnModuleInit {
       }
     }
 
+    if (chunksToIndex.length < 1) {
+      return {
+        indexedArticles: articlesToIndex.length,
+        indexedChunks: 0,
+        vectorCollection: this.ragVectorCollection,
+      };
+    }
+
     const embeddingsResult = await this.gemini.models.embedContent({
       model: this.geminiEmbeddingModel,
       contents: chunksToIndex.map((chunk) => chunk.chunkText),
@@ -133,7 +141,7 @@ export class RagService implements OnModuleInit {
 
     const embeddings = embeddingsResult.embeddings;
 
-    if (articleIds?.length) await this.deleteChunks(articleIds);
+    await this.deleteChunks(articleIds);
 
     await this.vectordb.upsert(this.ragVectorCollection, {
       wait: true,
@@ -274,29 +282,39 @@ export class RagService implements OnModuleInit {
     });
     if (!article) throw new NotFoundError('Article not found');
 
-    const isChunkExist = await this.isChunkExistByArticleId(articleId);
+    const isChunkExist = await this.isArticleIndexed(articleId);
     if (!isChunkExist)
       throw new NotFoundError('Indexes of the article not found');
 
     await this.deleteChunks([articleId]);
   }
 
-  async deleteChunks(articleIds: string[]) {
-    if (!articleIds.length) return;
-    await this.vectordb.delete(this.ragVectorCollection, {
-      wait: true,
-      filter: {
-        must: [
-          {
-            key: 'articleId',
-            match: { any: articleIds },
-          },
-        ],
-      },
-    });
+  async deleteChunks(articleIds: string[] | null) {
+    if (articleIds !== null) {
+      await this.vectordb.delete(this.ragVectorCollection, {
+        wait: true,
+        filter: {
+          must: [
+            {
+              key: 'articleId',
+              match: { any: articleIds },
+            },
+          ],
+        },
+      });
+    } else {
+      await this.vectordb.deleteCollection(this.ragVectorCollection);
+
+      await this.vectordb.createCollection(this.ragVectorCollection, {
+        vectors: {
+          size: this.ragVectorSize,
+          distance: 'Cosine',
+        },
+      });
+    }
   }
 
-  private async isChunkExistByArticleId(articleId: string) {
+  async isArticleIndexed(articleId: string) {
     const result = await this.vectordb.scroll(this.ragVectorCollection, {
       filter: {
         must: [
@@ -314,5 +332,47 @@ export class RagService implements OnModuleInit {
     });
 
     return result.points.length > 0;
+  }
+
+  async updateIndexMetadata(articleId) {
+    const article = await this.prismaService.article.findUnique({
+      where: { id: articleId },
+      include: {
+        tags: {
+          select: {
+            name: true,
+          },
+        },
+        category: {
+          select: {
+            name: true,
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!article) return;
+
+    await this.vectordb.setPayload(this.ragVectorCollection, {
+      wait: true,
+      payload: {
+        articleTitle: article.title,
+        articleStatus: article.status,
+        articleCategoryName: article.category?.name ?? null,
+        articleCategoryId: article.category?.id ?? null,
+        tags: article.tags.map((tag) => tag.name),
+      },
+      filter: {
+        must: [
+          {
+            key: 'articleId',
+            match: {
+              value: articleId,
+            },
+          },
+        ],
+      },
+    });
   }
 }

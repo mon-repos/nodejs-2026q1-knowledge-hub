@@ -10,10 +10,14 @@ import {
   ValidationError,
   ForbiddenError,
 } from 'src/common/errors/app.error';
+import { RagService } from 'src/ai/rag/rag.service';
 
 @Injectable()
 export class ArticleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ragService: RagService,
+  ) {}
 
   async findAll(dto: ArticleQueryDto): Promise<ArticleEntity[]> {
     const articles = await this.prisma.article.findMany({
@@ -208,6 +212,18 @@ export class ArticleService {
       },
     });
 
+    if (
+      !(Object.keys(dto).length === 1 && Object.keys(dto)[0] === 'authorId')
+    ) {
+      const isEmbedded = await this.ragService.isArticleIndexed(id);
+
+      if (isEmbedded) {
+        'content' in dto
+          ? await this.ragService.index(false, [id])
+          : await this.ragService.updateIndexMetadata(id);
+      }
+    }
+
     return {
       ...article,
       createdAt: article.createdAt.getTime(),
@@ -225,6 +241,7 @@ export class ArticleService {
     )
       throw new ForbiddenError('Not enough rights');
 
+    await this.ragService.deleteChunks([id]);
     await this.prisma.article.delete({ where: { id } });
   }
 }
